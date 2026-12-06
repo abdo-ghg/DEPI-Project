@@ -1,0 +1,83 @@
+=== PAGE 1 ===
+FinTech CX & Market Intelligence SaaS -
+System Requirement Specification (SRS)
+& PRD
+1. Executive Summary & Product Vision
+Product Name: FinTech CX & Market Intelligence SaaS
+Product Category: Vertical B2B SaaS (Multi-Tenant)
+Target Industry: FinTech, Consumer Finance (BNPL), Microfinance, Investment Apps, &
+InsurTech.
+Core Value Proposition: An integrated vertical AI engine that automates complex financial
+customer support, performs real-time financial calculations, prevents AI hallucinations through
+grounded RAG, and aggregates live market data via web scraping to deliver operational
+analytics to decision-makers.
+2. Core Target Market & Problem Statement
+The Business Pain Points
+● High Operational Overhead: Financial service providers spend significant capital
+maintaining large call centers to address repetitive inquiries regarding loan terms,
+payment schedules, and interest rates.
+● Hallucination & Compliance Risks: Generic AI chatbots frequently hallucinate interest
+rates or policy terms, exposing financial firms to severe regulatory penalties and legal
+liabilities.
+● Slow & Error-Prone Manual Calculations: Calculating personalized installment
+schedules, interest accruals, or early repayment penalties manually during customer
+interactions causes delays and human error.
+● Dynamic Market Fluctuations: Changes in central bank interest rates, currency
+valuation, or competitor offers require continuous manual updates to support
+documentation, leading to outdated agent responses.
+3. System Architecture (The 4 Pillars)
+The system is built on an end-to-end modular pipeline consisting of four primary components:
+Pillar 1: Live Web Scraper (Data Collection Engine)
+● Functionality: Continuously monitors and extracts live market indicators, central bank
+interest rate announcements, foreign exchange rates, and competitor pricing structures.
+● Tech Stack: Python (BeautifulSoup, Playwright, Scrapy).
+● Integration: Automatically updates the dynamic knowledge context in the Vector DB for
+
+=== PAGE 2 ===
+real-time awareness.
+Pillar 2: Grounded RAG System (Knowledge Base)
+● Functionality: Hybrid search mechanism combining sparse (BM25) and dense vector
+embeddings (ChromaDB / FAISS / Qdrant) to query encrypted company policy documents
+(PDFs, FAQs, Terms & Conditions).
+● Security & Accuracy: Strict citation generation (grounding) ensuring zero hallucinations
+by citing the exact source paragraph from the policy files.
+Pillar 3: Multi-Agent Architecture (Agentic Workflows)
+Agent Name Role & Responsibility Execution Mechanism
+Router / Intent Agent Analyzes user queries, LLM Intent Classifier &
+detects sentiment, and Guardrails
+routes traffic.
+RAG Support Agent Queries policy documents to Dense/Sparse Vector
+answer complex compliance Retrieval
+questions.
+Financial Calculator Agent Executes precise Deterministic Python Code
+mathematical calculations for Execution Environment
+loans and installments.
+Escalation Agent Identifies unsatisfied/angry Sentiment Analysis
+users and hands off context Thresholds & Webhooks
+to human staff.
+Pillar 4: Interactive Dashboard (Admin & Analytics)
+● Customer Metrics: Real-time ticket resolution rate, average response time, and
+sentiment tracking trends.
+● Market Intelligence: Live view of scraped competitor rates and interest rate alerts.
+● Tenant Management: Document upload zone (PDF/JSON), API key management, and
+widget integration scripts.
+4. Technical Stack & Infrastructure
+● Backend API: ASP.NET Core 8 / FastAPI (High-performance REST API).
+● Agentic Framework: LangGraph / CrewAI / Semantic Kernel.
+● Vector Database: ChromaDB / FAISS / Qdrant (Isolated collections per tenant).
+● Primary Database: PostgreSQL / SQL Server (Multi-Tenant schema isolation).
+● Frontend Dashboard: React.js / Next.js with TailwindCSS (or Streamlit for fast MVP).
+
+=== PAGE 3 ===
+5. Multi-Tenancy & Data Security Architecture
+● Data Isolation: Logical separation per tenant using TenantID scoping across relational
+databases and isolated Vector DB collections.
+● Compliance & Privacy: Zero model training on tenant data; strict data encryption at rest
+(AES-256) and in transit (TLS 1.3).
+6. Minimum Viable Product (MVP) Scope & Roadmap
+1. Phase 1 (Core RAG & Calculator): Upload single policy document (PDF), set up Hybrid
+RAG, build Python Calculator Agent.
+2. Phase 2 (Scraper & Backend Integration): Scrape one financial rate website, link
+scraped context into the query context, expose FastAPI endpoints.
+3. Phase 3 (Dashboard & Multi-Tenancy): Develop lightweight frontend for tenant
+document upload and chat widget testing, implement TenantID isolation.
