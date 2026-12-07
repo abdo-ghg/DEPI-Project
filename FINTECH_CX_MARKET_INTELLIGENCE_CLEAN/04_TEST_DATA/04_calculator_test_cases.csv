@@ -1,4 +1,0 @@
-﻿case_id,principal_egp,annual_rate_percent,months,expected_simple_total_egp,note
-CALC-01,12000,0,12,12000,Zero-interest baseline; monthly installment = 1000.
-CALC-02,12000,12,12,13440,Simple flat-interest example only: interest=1200? No; expected total formula is principal + principal*rate*months/12 = 13440.
-CALC-03,10000,10,10,10833.33,Simple flat interest: 10000 + 10000*0.10*(10/12).

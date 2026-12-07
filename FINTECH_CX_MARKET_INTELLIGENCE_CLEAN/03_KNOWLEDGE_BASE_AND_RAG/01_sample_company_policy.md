@@ -1,37 +1,13 @@
-# دليل السياسات التجريبي – شركة تمويل افتراضية
-الإصدار: 1.0
-الحالة: بيانات تجريبية للاختبار فقط – ليست سياسة مالية حقيقية
+# Sample FinTech Company Policy
 
-## 1. تحديث حالة الدفع
-- حالات الدفع الممكنة في النظام التجريبي: Successful و Pending و Failed.
-- إذا كانت حالة الدفع Successful، فهذا يعني أن مصدر بيانات المعاملات التجريبي أكد نجاح العملية.
-- إذا كانت حالة الدفع Pending، فلا يجوز اعتبار الدفع ناجحًا أو وعد العميل بموعد محدد لتحديث الرصيد ما لم يوجد مصدر معتمد يحدد ذلك.
-- إذا كانت حالة الدفع Failed، يجب توضيح أن مصدر البيانات يعرض العملية كعملية غير ناجحة، مع توجيه العميل إلى فريق الدعم إذا كان يعتقد أن المبلغ خُصم.
+## 1. Pending Payments & Clearing Window
+When a customer submits an installment payment via InstaPay, Fawry, or bank card, the transaction may remain in `Pending` status for up to 24 hours while bank clearing and ledger settlement complete. Customers should retain their payment receipt reference and allow up to 24 hours before raising a duplicate payment dispute.
 
-## 2. الأقساط وخطط السداد
-- يجب الرجوع إلى بيانات العقد أو جدول الأقساط قبل ذكر قيمة القسط أو تاريخ الاستحقاق.
-- لا يجوز تخمين قيمة القسط أو عدد الأقساط المتبقية.
-- أي حساب مالي يجب أن يعتمد على قيم مدخلة بوضوح، وأن يتم توضيح طريقة الحساب.
+## 2. Installment Schedules & Contract Details
+Monthly installment schedules are bound to the customer's signed contract terms (principal, down payment, tenor between 3 and 120 months, and due day). Full contract installment schedules require verified contract lookup or specialist review.
 
-## 3. السداد المبكر والاسترداد
-- لا توجد في هذا الدليل نسبة أو رسوم ثابتة للسداد المبكر.
-- لا يجوز تأكيد أهلية العميل للاسترداد أو تحديد قيمة الاسترداد دون الرجوع إلى بيانات العقد وموافقة الموظف المختص.
-- الطلبات غير الواضحة أو التي تتطلب قرارًا ماليًا تُحال إلى موظف مختص.
+## 3. Early Repayment Policy
+Customers may request early settlement of remaining installments. Note: This demo policy does not specify a fixed early repayment fee percentage; any early repayment fee calculation requires contract verification by a specialist.
 
-## 4. الشكاوى والتصعيد
-- تُرفع الشكوى إلى موظف بشري إذا عبّر العميل عن غضب شديد أو تهديد أو ضائقة مالية.
-- تُرفع الحالة أيضًا إذا تعارضت البيانات، أو لم تتوفر معلومات كافية، أو لم يجد النظام سياسة واضحة تجيب عن السؤال.
-- يجب أن يتضمن التصعيد ملخص الحالة وسبب التصعيد والمعلومات التي ما زالت مطلوبة.
-
-## 5. قواعد الرد
-- يجب أن تكون الإجابة مستندة إلى هذا الدليل أو إلى بيانات معاملات موثوقة متاحة.
-- يجب ذكر مصدر المعلومة عند الإجابة عن سؤال متعلق بالسياسة.
-- إذا لم تتوفر إجابة في المستند، قل بوضوح إن المعلومات غير متاحة في السياسة التجريبية، ولا تخترع إجابة.
-- لا يرسل النظام ردًا نهائيًا إلى العميل ولا ينفذ أي إجراء مالي تلقائيًا؛ الموظف يراجع ويوافق أولًا.
-
-## 6. أمثلة أسئلة يمكن اختبارها
-- ماذا تعني حالة Pending؟
-- هل يمكنني معرفة موعد تحديث الرصيد؟
-- ماذا أفعل إذا كانت حالة الدفع Failed وتم خصم المبلغ؟
-- هل توجد رسوم للسداد المبكر؟
-- متى يجب تصعيد الشكوى إلى موظف؟
+## 4. Failed Deductions, Financial Hardship & Escalation
+High-risk cases—including failed payment transactions where funds were deducted from the customer's account, formal complaints requesting a manager, or financial hardship / rescheduling requests—must be escalated for human specialist review (`ESCALATED`) before confirming refunds or fee waivers.

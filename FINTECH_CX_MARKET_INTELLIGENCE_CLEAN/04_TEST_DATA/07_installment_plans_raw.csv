@@ -1,8 +1,6 @@
 plan_id,tenant_id,customer_id,product_name,total_price_egp,down_payment_egp,annual_rate_percent,months,paid_installments,start_date,due_day
-PLN-1001,TEN-DEMO-01,CUS-001,لابتوب للأعمال (Business Laptop),18000,3000,12,12,3,2026-09-05,5
-PLN-1002,TEN-DEMO-01,CUS-001,هاتف ذكي (0% تقسيط),9000,0,0,6,2,2026-10-10,10
-PLN-1002,TEN-DEMO-01,CUS-001,هاتف ذكي (0% تقسيط),9000,0,0,6,2,2026-10-10,10
-PLN-1003,TEN-DEMO-01,CUS-002,أجهزة منزلية ذكية,12000,,10,12,4,2026-08-15,15
-PLN-1004,TEN-DEMO-01,CUS-003,باقة أثاث منزلي,24000,4000,,18,5,2026-07-01,1
-PLN-1005,TEN-DEMO-01,CUS-004,تجهيز مكتب منزلي,15000,2500,12,12,6,invalid-date,20
-PLN-1006,TEN-DEMO-01,CUS-011,دراجة كهربائية,10500,1500,8,6,1,2026-11-05,5
+PLN-1001,TEN-DEMO-01,CUS-001,iPhone 15 Pro (Raya),42000,5250,12,12,5,2026-06-05,5
+PLN-1001,TEN-DEMO-01,CUS-001,iPhone 15 Pro (Raya),42000,5250,12,12,5,2026-06-05,5
+PLN-1002,TEN-DEMO-01,CUS-001,Home Appliance Bundle,18000,,10,6,2,2026-10-10,10
+PLN-1003,TEN-DEMO-01,CUS-002,Laptop Workstation,36000,6000,,18,3,invalid-date,15
+PLN-1004,TEN-DEMO-01,CUS-003,Living Room Set,60000,10000,15,24,4,2026-08-01,1

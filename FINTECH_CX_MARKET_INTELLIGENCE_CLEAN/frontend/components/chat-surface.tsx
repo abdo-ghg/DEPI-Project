@@ -1,0 +1,340 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { IconArrowUpRight, IconClock, IconPlus, IconSend, IconShield } from "@/components/icons";
+import { ApiNotice, Pill, StatusPill, inputClass } from "@/components/ui";
+import { api, normalizeConversation, normalizeConversations } from "@/lib/api";
+import { demoConversations, quickActions } from "@/lib/demo";
+import { useResource } from "@/lib/use-resource";
+import type { ChatMessage, Conversation } from "@/lib/types";
+
+const statePill = (state?: ChatMessage["state"]) => {
+  if (state === "auto") return <Pill tone="purple" dot="bg-purple">auto reply</Pill>;
+  if (state === "pending") return <Pill tone="yellow" dot="bg-yellow">pending review</Pill>;
+  if (state === "escalated") return <Pill tone="flame" dot="bg-flame">escalated</Pill>;
+  return null;
+};
+
+export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
+  const resource = useResource(
+    () => api.conversations(),
+    (raw) => normalizeConversations(raw),
+    demoConversations,
+  );
+  const [convs, setConvs] = useState<Conversation[]>(demoConversations);
+  const [activeId, setActiveId] = useState<string>(demoConversations[0].id);
+  const [draft, setDraft] = useState("");
+  const [txId, setTxId] = useState("");
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const scroller = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (resource.data.length) {
+      setConvs(resource.data);
+      setActiveId((id) =>
+        resource.data.some((c) => c.id === id) ? id : resource.data[0].id,
+      );
+    }
+  }, [resource.data]);
+
+  const active = useMemo(
+    () => convs.find((c) => c.id === activeId) ?? convs[0],
+    [convs, activeId],
+  );
+
+  useEffect(() => {
+    if (!activeId || activeId.startsWith("local-") || resource.source !== "api") return;
+    let alive = true;
+    api
+      .conversation(activeId)
+      .then((raw) => {
+        if (!alive) return;
+        const full = normalizeConversation(raw, activeId);
+        setConvs((prev) =>
+          prev.map((c) => (c.id === activeId ? { ...c, messages: full.messages } : c)),
+        );
+      })
+      .catch(() => {
+        /* ignore fetch error for thread details */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeId, resource.source]);
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [active?.messages.length, activeId]);
+
+  function newConversation() {
+    const id = `local-${Date.now()}`;
+    const fresh: Conversation = {
+      id,
+      title: "New conversation",
+      updatedAt: "now",
+      status: "open",
+      messages: [],
+    };
+    setConvs((prev) => [fresh, ...prev]);
+    setActiveId(id);
+  }
+
+  async function send(text: string) {
+    if (!text.trim() || !active) return;
+    const message: ChatMessage = {
+      id: `local-${Date.now()}`,
+      role: "user",
+      text: text.trim(),
+      at: "now",
+      transactionId: txId.trim() || undefined,
+    };
+    setConvs((prev) =>
+      prev.map((c) => (c.id === active.id ? { ...c, messages: [...c.messages, message] } : c)),
+    );
+    setDraft("");
+    setSendError(null);
+    setSending(true);
+    try {
+      const raw = await api.sendMessage({
+        conversation_id: active.id.startsWith("local-") ? undefined : active.id,
+        message: message.text,
+        transaction_id: message.transactionId,
+      });
+      const updated = normalizeConversation(raw, active.id);
+      const nextId = updated.id || active.id;
+      if (nextId !== active.id) setActiveId(nextId);
+      setConvs((prev) =>
+        prev.map((c) =>
+          c.id === active.id
+            ? {
+                ...c,
+                id: nextId,
+                title: c.title === "New conversation" ? message.text.slice(0, 60) : c.title,
+                messages: [...c.messages, ...updated.messages.filter((m) => m.role !== "user")],
+              }
+            : c,
+        ),
+      );
+    } catch (error) {
+      setSendError(
+        error instanceof Error
+          ? `${error.message} The message stayed on screen and was not delivered.`
+          : "The message was not delivered.",
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="grid h-[calc(100vh-72px)] grid-cols-[304px_1fr] overflow-hidden">
+      <div className="flex min-h-0 flex-col border-r border-hair">
+        <div className="flex items-center justify-between px-6 pb-3 pt-5">
+          <div>
+            <h1 className="text-title font-medium">Support chat</h1>
+            <p className="mt-1 text-[11px] text-mist">
+              {variant === "staff" ? "staff test surface" : "answers cite your policy"}
+            </p>
+          </div>
+          <button onClick={newConversation} className="btn-quiet px-2.5 py-1.5">
+            <IconPlus size={13} />
+            New
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-hair">
+          {convs.map((c) => {
+            const isActive = c.id === active?.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => setActiveId(c.id)}
+                className={`block w-full border-b border-hair px-6 py-3.5 text-left transition-colors ${
+                  isActive ? "bg-beige" : "hover:bg-sand/60"
+                }`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="truncate text-[13px] font-medium leading-[18px]">{c.title}</p>
+                  <span className="num shrink-0 text-[10.5px] text-mist">{c.updatedAt}</span>
+                </div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <span className="text-[10.5px] text-mist">
+                    {c.messages.length} message{c.messages.length === 1 ? "" : "s"}
+                  </span>
+                  <span className="ml-auto">
+                    <StatusPill status={c.status === "open" ? "ACTIVE" : c.status.toUpperCase()} />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-col">
+        <div className="flex items-center gap-4 border-b border-hair px-8 py-3.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <h2 className="truncate text-[16px] font-medium leading-6">{active?.title ?? "Conversation"}</h2>
+              {active ? <span className="text-[10.5px] text-mist">#{active.id}</span> : null}
+            </div>
+            <p className="mt-0.5 text-[11px] text-mist">
+              {variant === "staff" ? "Staff view · same thread the customer sees" : "Nuqta Finance · support"}
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="flex items-center gap-1.5 border border-line px-2 py-1 text-[10.5px] text-graphite">
+              <IconShield size={11} className="text-purple" />
+              grounded
+            </span>
+            {variant === "staff" ? (
+              <Link href="/staff/tickets/analyze" className="btn-quiet py-1.5">
+                Open in analyzer
+                <IconArrowUpRight size={12} />
+              </Link>
+            ) : null}
+          </div>
+        </div>
+
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-8 py-6">
+          {resource.source === "demo" ? (
+            <div className="-mt-2 mb-4">
+              <ApiNotice source={resource.source} error={resource.error} onRetry={resource.reload} />
+            </div>
+          ) : null}
+
+          <div className="space-y-5">
+            {(active?.messages ?? []).length === 0 ? (
+              <div className="border border-dashed border-line px-5 py-8 text-center">
+                <p className="text-[13px] font-medium">Nothing here yet</p>
+                <p className="mx-auto mt-1 max-w-[340px] text-[11.5px] leading-[16px] text-mist">
+                  Ask a question below, or pick one of the six shortcuts.
+                </p>
+              </div>
+            ) : null}
+
+            {(active?.messages ?? []).map((msg) => {
+              if (msg.role === "user") {
+                return (
+                  <div key={msg.id} className="flex justify-end">
+                    <div className="max-w-[520px]">
+                      <div className="mb-1 flex items-center justify-end gap-2 text-[10.5px] text-mist">
+                        {msg.transactionId ? (
+                          <span className="font-mono text-[10px] text-graphite">{msg.transactionId}</span>
+                        ) : null}
+                        <span>{msg.at}</span>
+                      </div>
+                      <p className="bg-sand px-4 py-2.5 text-[14px] leading-[21px]">{msg.text}</p>
+                    </div>
+                  </div>
+                );
+              }
+              if (msg.role === "system") {
+                return (
+                  <p key={msg.id} className="text-center text-[11px] text-mist">
+                    {msg.text}
+                  </p>
+                );
+              }
+              return (
+                <div key={msg.id} className="flex gap-3">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-purple text-[10px] font-medium text-cream">
+                    S
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10.5px] text-mist">Sanad · {msg.at}</span>
+                      {statePill(msg.state)}
+                    </div>
+                    <div className="mt-1.5 border-l-2 border-purple/45 pl-3.5">
+                      <p className="max-w-[620px] text-[14px] leading-[22px]">{msg.text}</p>
+                      {msg.citations?.length ? (
+                        <div className="mt-3 space-y-2">
+                          {msg.citations.map((c, i) => (
+                            <div key={`${msg.id}-c${i}`} className="border border-line bg-cream px-3 py-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-medium">{c.document}</span>
+                                {c.docType ? (
+                                  <span className="text-[10px] text-mist">{c.docType.replace(/_/g, " ")}</span>
+                                ) : null}
+                                {Number.isFinite(c.score ?? NaN) ? (
+                                  <span className="num ml-auto text-[10px] text-mist">
+                                    {(c.score as number).toFixed(2)}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="mt-1 text-[11.5px] leading-[16px] text-ash">{c.snippet}</p>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="border-t border-hair px-8 py-3.5">
+          {sendError ? (
+            <p className="mb-2 flex items-center gap-2 text-[11px] text-flame">
+              <IconClock size={12} />
+              {sendError}
+            </p>
+          ) : null}
+
+          <div className="mb-2.5 flex flex-wrap gap-1.5">
+            {quickActions.map((q) => (
+              <button
+                key={q}
+                onClick={() => setDraft(q)}
+                className="border border-line px-2 py-1 text-[10.5px] text-graphite transition-colors hover:border-ink/40 hover:text-ink"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-end gap-2">
+            <div className="flex-1 border border-line focus-within:border-ink/40">
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void send(draft);
+                  }
+                }}
+                rows={2}
+                placeholder="Ask about a plan, a fee or a payment…"
+                className="block w-full resize-none bg-transparent px-3.5 pt-2.5 text-[13px] leading-5 outline-none"
+              />
+              <div className="flex items-center gap-2 px-3 pb-2">
+                <span className="text-[10px] uppercase tracking-[0.1em] text-mist">TX</span>
+                <input
+                  value={txId}
+                  onChange={(e) => setTxId(e.target.value)}
+                  placeholder="TX-1042"
+                  className="w-[92px] border-b border-line bg-transparent py-0.5 font-mono text-[11px] outline-none focus:border-ink/40"
+                />
+                <span className="text-[10.5px] text-mist">optional, attaches the transaction to this turn</span>
+                <button
+                  onClick={() => void send(draft)}
+                  disabled={sending}
+                  className="btn-ink ml-auto py-1.5 disabled:opacity-60"
+                >
+                  Send
+                  <IconSend size={12} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

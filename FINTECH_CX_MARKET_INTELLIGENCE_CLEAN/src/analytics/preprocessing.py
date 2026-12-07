@@ -45,6 +45,21 @@ DEMO_CATEGORY_MAP: dict[str, str] = {
 }
 
 
+def _cap_outliers_iqr(series: pd.Series, multiplier: float = 3.0) -> tuple[pd.Series, int]:
+    """Cap non-negative numeric outliers using the IQR fence when at least 4 samples exist."""
+    if len(series) < 4:
+        return series, 0
+    q1 = series.quantile(0.25)
+    q3 = series.quantile(0.75)
+    iqr = q3 - q1
+    if iqr <= 0:
+        return series, 0
+    upper = q3 + multiplier * iqr
+    lower = max(0.0, q1 - multiplier * iqr)
+    out_mask = (series > upper) | (series < lower)
+    return series.clip(lower=lower, upper=upper), int(out_mask.sum())
+
+
 def preprocess_transactions(records: list[dict[str, Any]]) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Clean, impute missing values, and engineer features on transaction records."""
     if not records:
@@ -119,17 +134,7 @@ def preprocess_transactions(records: list[dict[str, Any]]) -> tuple[pd.DataFrame
     df["installment_number"] = df["installment_number"].clip(lower=0).astype(int)
 
     # Outlier detection & capping on amount_egp using IQR when n >= 4
-    outliers_capped = 0
-    if len(df) >= 4:
-        q1 = df["amount_egp"].quantile(0.25)
-        q3 = df["amount_egp"].quantile(0.75)
-        iqr = q3 - q1
-        if iqr > 0:
-            upper = q3 + 3.0 * iqr
-            lower = max(0.0, q1 - 3.0 * iqr)
-            out_mask = (df["amount_egp"] > upper) | (df["amount_egp"] < lower)
-            outliers_capped = int(out_mask.sum())
-            df["amount_egp"] = df["amount_egp"].clip(lower=lower, upper=upper)
+    df["amount_egp"], outliers_capped = _cap_outliers_iqr(df["amount_egp"])
 
     # 3. Date Parsing & Missing Date Imputation
     df["parsed_date"] = pd.to_datetime(df["transaction_date"], errors="coerce")
@@ -244,10 +249,12 @@ def preprocess_tickets(records: list[dict[str, Any]]) -> tuple[pd.DataFrame, dic
             df.loc[na_mask, col] = fill_val
         df[col] = df[col].astype(str).str.strip().str.lower() if col != "workflow_state" else df[col].astype(str).str.strip().str.upper()
 
-    df["parsed_created"] = pd.to_datetime(df.get("created_at"), errors="coerce")
-    if df["parsed_created"].isna().any():
-        missing_imputed += int(df["parsed_created"].isna().sum())
-        df["parsed_created"] = df["parsed_created"].fillna(pd.Timestamp("2026-11-26"))
+    created_col = df["created_at"] if "created_at" in df.columns else pd.Series([None] * len(df))
+    parsed_created = pd.to_datetime(created_col, errors="coerce")
+    if parsed_created.isna().any():
+        missing_imputed += int(parsed_created.isna().sum())
+        parsed_created = parsed_created.fillna(pd.Timestamp("2026-11-26"))
+    df["parsed_created"] = parsed_created
     df["month_label"] = df["parsed_created"].dt.strftime("%Y-%m")
 
     # Feature Engineering
@@ -411,10 +418,23 @@ def build_intelligence_payload(
     tx_records: list[dict[str, Any]],
     ticket_records: list[dict[str, Any]],
     market_records: list[dict[str, Any]],
+    *,
+    status_filter: str | None = None,
+    payment_type_filter: str | None = None,
+    category_filter: str | None = None,
 ) -> dict[str, Any]:
     """Run full preprocessing + feature engineering and return Power BI-style intelligence KPIs & tables."""
     tx_df, tx_report = preprocess_transactions(tx_records)
     tk_df, tk_report = preprocess_tickets(ticket_records)
+
+    if not tx_df.empty:
+        if status_filter and status_filter.lower() != "all":
+            tx_df = tx_df[tx_df["status"].str.lower() == status_filter.strip().lower()].copy()
+        if payment_type_filter and payment_type_filter.lower() != "all":
+            tx_df = tx_df[tx_df["payment_type"].str.lower() == payment_type_filter.strip().lower()].copy()
+    if not tk_df.empty and category_filter and category_filter.lower() != "all":
+        tk_df = tk_df[tk_df["ticket_category"].str.lower() == category_filter.strip().lower()].copy()
+
     profit_forecast = build_profit_target_forecast(tx_df)
 
     total_volume_egp = float(tx_df["amount_egp"].sum()) if not tx_df.empty else 0.0
@@ -617,16 +637,7 @@ def preprocess_installment_plans(records: list[dict[str, Any]]) -> tuple[pd.Data
     df["start_date"] = parsed_dates.dt.strftime("%Y-%m-%d")
 
     # IQR outlier check on total_price_egp
-    outliers_capped = 0
-    if len(df) >= 4:
-        q1, q3 = df["total_price_egp"].quantile(0.25), df["total_price_egp"].quantile(0.75)
-        iqr = q3 - q1
-        if iqr > 0:
-            upper = q3 + 3.0 * iqr
-            lower = max(0.0, q1 - 3.0 * iqr)
-            out_mask = (df["total_price_egp"] > upper) | (df["total_price_egp"] < lower)
-            outliers_capped = int(out_mask.sum())
-            df["total_price_egp"] = df["total_price_egp"].clip(lower=lower, upper=upper)
+    df["total_price_egp"], outliers_capped = _cap_outliers_iqr(df["total_price_egp"])
 
     # Feature engineering via deterministic schedule generator
     enriched_rows = []

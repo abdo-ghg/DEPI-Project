@@ -13,7 +13,7 @@ import pdfplumber
 from sklearn.feature_extraction.text import HashingVectorizer, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from src.config import PROJECT_ROOT
+from src.config import CHROMA_PERSIST_DIR
 
 
 @dataclass
@@ -257,5 +257,4 @@ class TenantRAGStore:
         return results
 
 
-_CHROMA_PERSIST_DIR = PROJECT_ROOT / "chroma_db"
-rag_store = TenantRAGStore(persist_dir=_CHROMA_PERSIST_DIR)
+rag_store = TenantRAGStore(persist_dir=CHROMA_PERSIST_DIR)
