@@ -31,6 +31,44 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --c-cream: 252 248 237;
+  --c-sand: 246 242 231;
+  --c-beige: 239 232 212;
+  --c-biscuit: 231 222 197;
+  --c-line: 228 221 200;
+  --c-hair: 237 232 219;
+  --c-ink: 44 44 44;
+  --c-graphite: 60 60 59;
+  --c-ash: 115 114 108;
+  --c-mist: 139 138 131;
+  --c-purple: 137 102 189;
+  --c-plum: 107 76 154;
+  --c-lilac: 237 230 245;
+  --c-yellow: 255 188 26;
+  --c-butter: 255 243 210;
+  --c-flame: 255 86 43;
+}
+
+html.dark {
+  --c-cream: 9 13 22;
+  --c-sand: 15 23 42;
+  --c-beige: 21 31 50;
+  --c-biscuit: 51 65 85;
+  --c-line: 51 65 85;
+  --c-hair: 30 41 59;
+  --c-ink: 248 250 252;
+  --c-graphite: 226 232 240;
+  --c-ash: 148 163 184;
+  --c-mist: 148 163 184;
+  --c-purple: 167 139 250;
+  --c-plum: 196 181 253;
+  --c-lilac: 49 46 129;
+  --c-yellow: 245 158 11;
+  --c-butter: 69 26 3;
+  --c-flame: 251 113 133;
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
@@ -76,7 +114,7 @@
     @apply border-0 border-t border-hair;
   }
   .vrules > * + * {
-    @apply border-l border-hair;
+    @apply border-s border-hair;
   }
   .btn-ink {
     @apply inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-[13px] font-medium text-cream transition-colors hover:bg-graphite;

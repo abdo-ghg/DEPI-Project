@@ -1,5 +1,0 @@
-source_name,product,rate_percent,fee_egp,captured_at,source_url,is_live_data
-ValU,Consumer Installment 12M,14.5,150.0,2026-11-25,https://demo.market.local/valu,false
-Sympl,Pay-in-5 Zero Interest,0.0,75.0,2026-11-25,https://demo.market.local/sympl,false
-Souhoola,Standard 12M Plan,13.8,120.0,2026-11-25,https://demo.market.local/souhoola,false
-Contact,Auto & Home 12M,15.2,200.0,2026-11-25,https://demo.market.local/contact,false

@@ -34,10 +34,10 @@ def test_e2e_policy_upload_tickets_copilot_and_dashboard(test_db_setup):
         dash0 = get_dashboard_metrics(auth=STAFF_AUTH, db=db)
         assert dash0["tenant_id"] == "TEN-DEMO-01"
 
-        # 3. Upload 01_sample_company_policy.md (Contract 1)
-        policy_file = KB_DIR / "01_sample_company_policy.md"
+        # 3. Upload sample_company_policy.md (Contract 1)
+        policy_file = KB_DIR / "sample_company_policy.md"
         up = ingest_document_bytes(
-            filename="01_sample_company_policy.md",
+            filename="sample_company_policy.md",
             content=policy_file.read_bytes(),
             doc_type="company_policy",
             auth=STAFF_AUTH,

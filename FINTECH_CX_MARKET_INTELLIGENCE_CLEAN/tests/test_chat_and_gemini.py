@@ -37,7 +37,7 @@ def test_gemini_provider_success_mocked(test_db_setup):
     """Gemini provider classifies and synthesizes a grounded draft when mocked HTTP 200 succeeds."""
     db = SessionLocal()
     try:
-        rag_store.index_document("TEN-DEMO-01", "DOC-GEM-1", KB_DIR / "01_sample_company_policy.md", "md")
+        rag_store.index_document("TEN-DEMO-01", "DOC-GEM-1", KB_DIR / "sample_company_policy.md", "md")
         provider = GeminiProvider(api_key="test-key-never-logged", model="gemini-2.5-flash")
 
         cls_json = '{"language": "en", "category": "payment_status", "sentiment": "negative", "priority": "medium"}'

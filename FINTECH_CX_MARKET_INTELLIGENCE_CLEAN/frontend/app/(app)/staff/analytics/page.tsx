@@ -66,13 +66,13 @@ export default function AnalyticsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Staff · analytics"
-        title="Where the money and the mood moved"
-        sub="Three views over the same tenant: financial and CX, customer feedback, and the plans feeding both."
+        eyebrow="الموظف · التحليلات والأرباح"
+        title="لوحة الذكاء المالي وتحليلات العملاء"
+        sub="ثلاث لوحات متكاملة: التحليلات المالية والتذاكر، تقييمات وآراء العملاء، ومعالجة بيانات خطط التقسيط."
         source={<SourceBadge source={fin.source} error={fin.error} />}
         actions={
           <button onClick={fin.reload} className="btn-quiet">
-            Refresh
+            تحديث
             <IconArrowUpRight size={13} />
           </button>
         }
@@ -130,7 +130,7 @@ export default function AnalyticsPage() {
                 </select>
               </label>
             ))}
-            <p className="ml-1 pb-1.5 text-[10.5px] leading-[14px] text-mist">
+            <p className="ms-1 pb-1.5 text-[10.5px] leading-[14px] text-mist">
               Sent as query parameters to
               <span className="font-mono"> /api/analytics/intelligence</span>. The demo payload does not
               vary with them.
@@ -148,7 +148,7 @@ export default function AnalyticsPage() {
           </div>
 
           <div className="mt-7 grid grid-cols-[1fr_356px]">
-            <div className="pr-9">
+            <div className="pe-9">
               <Section top={false} eyebrow="Volume" title="Tickets per month">
                 <div className="mt-3">
                   <AreaChart data={months} width={640} height={186} />
@@ -184,7 +184,7 @@ export default function AnalyticsPage() {
               </Section>
             </div>
 
-            <div className="border-l border-hair pl-7">
+            <div className="border-s border-hair ps-7">
               <Section top={false} eyebrow="Geography" title="Tickets by city">
                 <div className="mt-2">
                   <CityMap cities={f.cities} width={316} height={300} />
@@ -298,7 +298,7 @@ export default function AnalyticsPage() {
           </div>
 
           <Section className="mt-8" eyebrow="Reviews" title={`${fb.data.reviews.length} written in the last 30 days`}>
-            <table className="mt-4 w-full border-collapse text-left">
+            <table className="mt-4 w-full border-collapse text-start">
               <thead>
                 <tr className="border-b border-line">
                   {["Customer", "Rating", "Aspect", "Comment", "When"].map((h) => (
@@ -328,7 +328,7 @@ export default function AnalyticsPage() {
         <div className="pt-6">
           <ApiNotice source={plans.source} error={plans.error} onRetry={plans.reload} />
           <Section top={false} eyebrow="Tenant plans" title={`${plans.data.length} plans on file`}>
-            <table className="mt-4 w-full border-collapse text-left">
+            <table className="mt-4 w-full border-collapse text-start">
               <thead>
                 <tr className="border-b border-line">
                   {["Plan", "Merchant", "Total", "Financed", "Monthly", "Progress", "Status"].map((h) => (
@@ -346,7 +346,7 @@ export default function AnalyticsPage() {
                     <td className="num py-2.5 text-[12px]">{egp(p.totalPrice)}</td>
                     <td className="num py-2.5 text-[12px]">{egp(p.financed)}</td>
                     <td className="num py-2.5 text-[12px]">{egp(p.monthly)}</td>
-                    <td className="w-[140px] py-2.5 pr-4">
+                    <td className="w-[140px] py-2.5 pe-4">
                       <Progress value={p.paid} max={p.months} />
                       <p className="num mt-1 text-[10px] text-mist">
                         {Number.isFinite(p.paid) ? `${p.paid}/${p.months}` : "–"}
@@ -367,7 +367,7 @@ export default function AnalyticsPage() {
                   ["Rows out", f.preprocessing.rowsOut],
                   ["Dropped", f.preprocessing.dropped],
                 ].map(([label, value]) => (
-                  <div key={String(label)} className="border-l-2 border-biscuit pl-3">
+                  <div key={String(label)} className="border-s-2 border-biscuit ps-3">
                     <p className="text-[10.5px] text-mist">{label}</p>
                     <p className="num mt-0.5 text-[18px]">{fmtInt(Number(value))}</p>
                   </div>
@@ -383,7 +383,7 @@ export default function AnalyticsPage() {
               </ul>
             </Section>
 
-            <div className="border-l border-hair pl-7">
+            <div className="border-s border-hair ps-7">
               <p className="eyebrow">Simulator</p>
               <p className="mt-2 text-[12px] leading-[18px] text-ash">
                 The same simulator the customer sees, on the tenant's own rate sheet.

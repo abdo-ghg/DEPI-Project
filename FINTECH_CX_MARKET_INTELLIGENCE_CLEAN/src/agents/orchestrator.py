@@ -352,25 +352,42 @@ def analyze_ticket(
         )
 
     # 5. Draft Reply Synthesis (Grounded in verified facts only, with fallback)
-    synth_kwargs = {
-        "language": lang,
-        "category": category,
-        "customer_message": customer_message,
-        "verified_facts": verified_facts,
-        "policy_references": policy_refs,
-        "calculation_result": calc_result,
-        "missing_info": missing_info,
-        "escalated": escalated,
-    }
     if provider_mode == "offline_fallback":
-        draft_reply = fallback_llm.synthesize_reply(**synth_kwargs)
+        draft_reply = fallback_llm.synthesize_reply(
+            language=lang,
+            category=category,
+            customer_message=customer_message,
+            verified_facts=verified_facts,
+            policy_references=policy_refs,
+            calculation_result=calc_result,
+            missing_info=missing_info,
+            escalated=escalated,
+        )
     else:
         try:
-            draft_reply = llm.synthesize_reply(**synth_kwargs)
+            draft_reply = llm.synthesize_reply(
+                language=lang,
+                category=category,
+                customer_message=customer_message,
+                verified_facts=verified_facts,
+                policy_references=policy_refs,
+                calculation_result=calc_result,
+                missing_info=missing_info,
+                escalated=escalated,
+            )
         except (GeminiUnavailableError, GeminiAPIError) as exc:
             provider_mode = "offline_fallback"
             fallback_reason = str(exc)
-            draft_reply = fallback_llm.synthesize_reply(**synth_kwargs)
+            draft_reply = fallback_llm.synthesize_reply(
+                language=lang,
+                category=category,
+                customer_message=customer_message,
+                verified_facts=verified_facts,
+                policy_references=policy_refs,
+                calculation_result=calc_result,
+                missing_info=missing_info,
+                escalated=escalated,
+            )
 
     summary = f"Category={category}, Sentiment={sentiment}, Priority={priority}. Verified facts: {len(verified_facts)}."
 

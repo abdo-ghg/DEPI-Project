@@ -94,16 +94,16 @@ export default function ReviewQueuePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Staff · copilot review queue"
-        title={`${waiting} ${waiting === 1 ? "reply" : "replies"} waiting for a human`}
-        sub="Every draft the guardrail did not auto-approve lands here with its sources. Approve, edit and approve, escalate, or reject."
+        eyebrow="الموظف · طابور المراجعة البشرية"
+        title={`${waiting} ${waiting === 1 ? "رد بانتظار" : "ردود بانتظار"} موافقة الموظف`}
+        sub="الحالات الحساسة التي لم تُرسل تلقائيًا تصل هنا مع مصادرها للموافقة أو التعديل أو التصعيد."
         source={<SourceBadge source={resource.source} error={resource.error} />}
       />
       <ApiNotice source={resource.source} error={resource.error} onRetry={resource.reload} />
 
       <div className="mt-7 flex items-stretch border-y border-hair bg-sand/50">
         {kpis.map((k) => (
-          <div key={k.status} className="flex-1 border-r border-hair px-5 py-3 last:border-r-0">
+          <div key={k.status} className="flex-1 border-e border-hair px-5 py-3 last:border-e-0">
             <p className="text-[11px] text-ash">{k.label}</p>
             <p className="num mt-1 text-[20px] font-medium leading-6">
               {items.filter((i) => i.status === k.status).length}
@@ -122,7 +122,7 @@ export default function ReviewQueuePage() {
             }`}
           >
             {f.label}
-            <span className="num ml-1.5 text-[10px] opacity-70">
+            <span className="num ms-1.5 text-[10px] opacity-70">
               {f.key === "all"
                 ? items.length
                 : f.key === "open"
@@ -134,7 +134,7 @@ export default function ReviewQueuePage() {
       </div>
 
       <div className="mt-5 grid grid-cols-[1fr_452px] gap-0 border-t border-hair pt-5">
-        <div className="pr-8">
+        <div className="pe-8">
           {visible.length === 0 ? (
             <Empty title="Nothing in this filter" body="Switch to All, or wait for the next guardrail rejection." />
           ) : (
@@ -145,7 +145,7 @@ export default function ReviewQueuePage() {
                   <button
                     key={item.id}
                     onClick={() => setActiveId(item.id)}
-                    className={`block w-full border-b border-hair px-4 py-3 text-left transition-colors ${
+                    className={`block w-full border-b border-hair px-4 py-3 text-start transition-colors ${
                       isActive ? "bg-beige" : "hover:bg-sand/60"
                     }`}
                   >
@@ -169,7 +169,7 @@ export default function ReviewQueuePage() {
                       </span>
                       <span>·</span>
                       <span>{item.priority || "no priority"}</span>
-                      <span className="ml-auto">
+                      <span className="ms-auto">
                         {Number.isFinite(item.ageMinutes) ? `${Math.round(item.ageMinutes)} min` : "–"}
                       </span>
                     </div>
@@ -180,7 +180,7 @@ export default function ReviewQueuePage() {
           )}
         </div>
 
-        <div className="border-l border-hair pl-8">
+        <div className="border-s border-hair ps-8">
           {active ? (
             <>
               <div className="flex items-baseline justify-between gap-3">
@@ -259,7 +259,7 @@ export default function ReviewQueuePage() {
               </div>
 
               {toast ? (
-                <p className="mt-3 border-l-2 border-purple bg-lilac/50 px-3 py-2 text-[11px] leading-[16px] text-graphite">
+                <p className="mt-3 border-s-2 border-purple bg-lilac/50 px-3 py-2 text-[11px] leading-[16px] text-graphite">
                   {toast}
                 </p>
               ) : null}

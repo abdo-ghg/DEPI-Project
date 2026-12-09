@@ -25,7 +25,7 @@ def test_prompt_injection_pre_screening():
 
 def test_cross_tenant_rag_isolation():
     """Unit test: RAG store never leaks chunks across tenant boundaries."""
-    policy_path = KB_DIR / "01_sample_company_policy.md"
+    policy_path = KB_DIR / "sample_company_policy.md"
     rag_store.index_document("TEN-DEMO-01", "DOC-TEST-SEC-1", Path(policy_path), "md")
     hits_a = rag_store.search("TEN-DEMO-01", "Pending")
     hits_b = rag_store.search("TEN-DEMO-02", "Pending")

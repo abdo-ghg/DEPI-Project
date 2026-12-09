@@ -15,20 +15,20 @@ export default function MarketPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Staff · market intelligence"
-        title="What the competition charges this week"
-        sub="Scraped competitor rates next to the tenant's own sheet, so a reply about price can be checked against today's number."
+        eyebrow="الموظف · مؤشرات السوق"
+        title="أسعار الفائدة والرسوم مقارنة بالمنافسين"
+        sub="مقارنة أسعار الفائدة والرسوم في السوق لمتابعة التنافسية وتغذية الردود."
         source={<SourceBadge source={market.source} error={market.error} />}
         actions={
           <button onClick={market.reload} className="btn-quiet">
-            Refresh scrape
+            تحديث البيانات
             <IconArrowUpRight size={13} />
           </button>
         }
       />
 
       {!m.isLive ? (
-        <div className="mt-5 flex items-start gap-3 border-l-2 border-yellow bg-butter px-4 py-3">
+        <div className="mt-5 flex items-start gap-3 border-s-2 border-yellow bg-butter px-4 py-3">
           <span className="dot mt-[6px] bg-yellow" />
           <div>
             <p className="text-[12px] font-medium leading-4">Not live data</p>
@@ -44,7 +44,7 @@ export default function MarketPage() {
       <ApiNotice source={market.source} error={market.error} onRetry={market.reload} />
 
       <div className="mt-7 grid grid-cols-[1fr_340px] border-t border-hair pt-7">
-        <div className="pr-9">
+        <div className="pe-9">
           <Section top={false} eyebrow="Interest rate comparison" title="Annual nominal rate by provider">
             <div className="mt-3">
               <CompetitorBars
@@ -61,7 +61,7 @@ export default function MarketPage() {
           </Section>
 
           <Section className="mt-8" eyebrow="Snapshot" title="Every row, with its date">
-            <table className="mt-4 w-full border-collapse text-left">
+            <table className="mt-4 w-full border-collapse text-start">
               <thead>
                 <tr className="border-b border-line">
                   {["Provider", "Product", "Rate", "Tenor", "7 days", "Updated"].map((h) => (
@@ -79,7 +79,7 @@ export default function MarketPage() {
                     <td className="num py-2.5 text-[12.5px]">
                       {fmtPct(r.rate, 2)}
                       {Number.isFinite(r.change ?? NaN) && r.change !== 0 ? (
-                        <span className={`ml-2 text-[10.5px] ${(r.change as number) > 0 ? "text-flame" : "text-plum"}`}>
+                        <span className={`ms-2 text-[10.5px] ${(r.change as number) > 0 ? "text-flame" : "text-plum"}`}>
                           {(r.change as number) > 0 ? "+" : ""}
                           {(r.change as number).toFixed(2)}
                         </span>
@@ -111,7 +111,7 @@ export default function MarketPage() {
           </div>
         </div>
 
-        <div className="border-l border-hair pl-7">
+        <div className="border-s border-hair ps-7">
           <h2 className="text-title font-medium">Our sheet</h2>
           <div className="mt-3 space-y-2">
             {m.ours.map((o) => (

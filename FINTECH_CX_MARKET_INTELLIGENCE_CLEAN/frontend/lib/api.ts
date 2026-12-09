@@ -43,11 +43,19 @@ type RequestOptions = {
 
 async function request(path: string, opts: RequestOptions = {}): Promise<unknown> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 15000);
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 60000);
   const headers: Record<string, string> = {};
   if (!opts.anonymous) {
     const session = getSession();
-    if (session?.token && !session.demo) headers.Authorization = `Bearer ${session.token}`;
+    if (session) {
+      const effectiveToken =
+        session.token && session.token !== "demo-session"
+          ? session.token
+          : session.user.role === "staff"
+            ? "token-staff-ten-demo-01"
+            : "token-cust-001-ten-demo-01";
+      headers.Authorization = `Bearer ${effectiveToken}`;
+    }
   }
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
 

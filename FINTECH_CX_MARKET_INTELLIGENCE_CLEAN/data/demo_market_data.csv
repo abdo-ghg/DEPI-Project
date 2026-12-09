@@ -1,0 +1,5 @@
+﻿source_name,product,rate_percent,fee_egp,captured_at,source_url,is_live_data
+Demo Competitor A,Installment Plan 6M,18.0,100,2026-11-25,https://example.com/demo-a,false
+Demo Competitor B,Installment Plan 6M,20.5,0,2026-11-25,https://example.com/demo-b,false
+Demo Competitor C,Installment Plan 12M,22.0,150,2026-11-25,https://example.com/demo-c,false
+Demo Competitor A,Installment Plan 12M,21.0,100,2026-11-25,https://example.com/demo-a,false

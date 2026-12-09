@@ -58,12 +58,12 @@ export function buildSchedule(
 /* ------------------------------------------------------------------ */
 
 export const quickActions = [
-  "What is my next instalment?",
-  "Explain the interest on my plan",
-  "Is there a late fee?",
-  "Can I settle early?",
-  "Change my due date",
-  "Talk to a human",
+  "دفعت القسط ومسمعش في حسابي، أعمل إيه؟",
+  "ما هي طرق الدفع المتاحة ورسومها؟",
+  "ما هي مواعيد الأقساط وفترة السماح قبل الغرامة؟",
+  "ما هي شروط ورسوم السداد المبكر؟",
+  "ما هي خطوات الحل إذا فشلت عملية الدفع وتم خصم المبلغ؟",
+  "Can you calculate the total of 6 installments if each installment is 1,250 EGP?",
 ];
 
 const m = (

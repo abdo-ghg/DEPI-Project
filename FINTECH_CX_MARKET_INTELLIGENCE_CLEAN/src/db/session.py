@@ -18,7 +18,7 @@ def init_db() -> None:
 def seed_demo_data(db: Session) -> None:
     """Idempotently seed 03_mock_transactions.csv and 05_demo_market_data.csv for TEN-DEMO-01."""
     if db.query(Transaction).count() == 0:
-        tx_path = DATA_DIR / "03_mock_transactions.csv"
+        tx_path = DATA_DIR / "mock_transactions.csv"
         if tx_path.exists():
             with open(tx_path, "r", encoding="utf-8-sig") as f:
                 for row in csv.DictReader(f):
@@ -36,7 +36,7 @@ def seed_demo_data(db: Session) -> None:
                     )
 
     if db.query(MarketData).count() == 0:
-        mkt_path = DATA_DIR / "05_demo_market_data.csv"
+        mkt_path = DATA_DIR / "demo_market_data.csv"
         if mkt_path.exists():
             with open(mkt_path, "r", encoding="utf-8-sig") as f:
                 for row in csv.DictReader(f):

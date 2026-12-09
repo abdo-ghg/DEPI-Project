@@ -77,21 +77,21 @@ export default function KnowledgeBasePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Staff · knowledge base"
-        title="What the retriever is allowed to read"
-        sub="Policies, market reports and FAQs, chunked and embedded per tenant. A document that is not indexed here cannot be cited in a reply."
+        eyebrow="الموظف · قاعدة المعرفة"
+        title="الملفات المفهرسة في ChromaDB Hybrid RAG"
+        sub="ملفات السياسات وتقارير السوق والأسئلة الشائعة مقطعة ومفهرسة لكل مؤسسة للاعتماد عليها في الردود."
         source={<SourceBadge source={docs.source} error={docs.error} />}
         actions={
           <button onClick={() => inputRef.current?.click()} className="btn-ink">
             <IconPlus size={13} />
-            Upload document
+            رفع مستند
           </button>
         }
       />
       <ApiNotice source={docs.source} error={docs.error} onRetry={docs.reload} />
 
       <div className="mt-8 grid grid-cols-[1fr_360px] border-t border-hair pt-7">
-        <div className="pr-10">
+        <div className="pe-10">
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -118,7 +118,7 @@ export default function KnowledgeBasePage() {
                 screen.
               </p>
             </div>
-            <span className="btn-quiet ml-auto shrink-0">Choose file</span>
+            <span className="btn-quiet ms-auto shrink-0">Choose file</span>
             <input
               ref={inputRef}
               type="file"
@@ -133,7 +133,7 @@ export default function KnowledgeBasePage() {
               <button
                 key={t.value}
                 onClick={() => setDocType(t.value)}
-                className={`border px-3 py-2 text-left transition-colors ${
+                className={`border px-3 py-2 text-start transition-colors ${
                   docType === t.value ? "border-ink bg-beige" : "border-line hover:border-biscuit"
                 }`}
               >
@@ -148,7 +148,7 @@ export default function KnowledgeBasePage() {
 
           {status.kind !== "idle" ? (
             <p
-              className={`mt-3 flex items-start gap-2 border-l-2 px-3 py-2 text-[11.5px] leading-[16px] ${
+              className={`mt-3 flex items-start gap-2 border-s-2 px-3 py-2 text-[11.5px] leading-[16px] ${
                 status.kind === "error"
                   ? "border-flame bg-[#FFE7DF] text-graphite"
                   : status.kind === "ok"
@@ -166,7 +166,7 @@ export default function KnowledgeBasePage() {
               {rows.length === 0 ? (
                 <Empty title="No documents yet" body="Upload a policy file to give the retriever something to cite." />
               ) : (
-                <table className="w-full border-collapse text-left">
+                <table className="w-full border-collapse text-start">
                   <thead>
                     <tr className="border-b border-line">
                       {["Document", "Type", "Chunks", "Indexed", "Status"].map((h) => (
@@ -205,7 +205,7 @@ export default function KnowledgeBasePage() {
           </Section>
         </div>
 
-        <div className="border-l border-hair pl-8">
+        <div className="border-s border-hair ps-8">
           <h2 className="text-title font-medium">By type</h2>
           <div className="mt-4 space-y-3">
             {counts.map((c) => (

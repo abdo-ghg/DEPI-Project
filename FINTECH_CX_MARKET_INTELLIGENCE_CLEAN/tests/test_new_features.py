@@ -26,7 +26,7 @@ CUS001_AUTH = AuthContext(user_id="USR-CUS-001", tenant_id="TEN-DEMO-01", role="
 def test_chromadb_hybrid_rag_retrieval_and_isolation(tmp_path):
     """ChromaDB + TF-IDF Hybrid RAG retrieves relevant Arabic policy chunks and isolates tenants."""
     store = TenantRAGStore(persist_dir=None)
-    policy_path = KB_DIR / "02_comprehensive_company_policies.md"
+    policy_path = KB_DIR / "comprehensive_company_policies.md"
     chunks = store.index_document(
         tenant_id="TEN-DEMO-01",
         doc_id="DOC-COMP-01",
@@ -52,7 +52,7 @@ def test_smart_payment_howto_auto_reply(test_db_setup):
         rag_store.index_document(
             tenant_id="TEN-DEMO-01",
             doc_id="DOC-COMP-TEST",
-            file_path=KB_DIR / "02_comprehensive_company_policies.md",
+            file_path=KB_DIR / "comprehensive_company_policies.md",
             source_format="md",
         )
         res = post_chat_message(
@@ -138,7 +138,7 @@ def test_all_quick_chat_shortcuts_auto_reply_and_profit_forecast(test_db_setup):
         rag_store.index_document(
             tenant_id="TEN-DEMO-01",
             doc_id="DOC-COMP-SHORTCUTS",
-            file_path=KB_DIR / "02_comprehensive_company_policies.md",
+            file_path=KB_DIR / "comprehensive_company_policies.md",
             source_format="md",
         )
         shortcuts = [

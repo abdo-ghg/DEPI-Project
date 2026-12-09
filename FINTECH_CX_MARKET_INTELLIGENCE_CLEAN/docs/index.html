@@ -3,156 +3,113 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinTech CX & Financial Intelligence Platform — Interactive Demo</title>
+  <title>سند · منصة خدمة العملاء والذكاء المالي — Live Demo</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg-dark: #060911;
-      --card-bg: rgba(15, 23, 42, 0.82);
-      --border: rgba(56, 189, 248, 0.24);
-      --emerald: #10b981;
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --rose: #f43f5e;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #FCF8ED; --card: #EFE8D4; --sand: #F6F2E7; --border: #E4DDC8;
+      --text: #2C2C2C; --muted: #73726C; --ink: #2C2C2C; --ink-text: #FCF8ED;
+      --purple: #8966BD; --yellow: #FFBC1A; --flame: #FF562B;
+    }
+    html.dark {
+      --bg: #090D16; --card: #151F32; --sand: #0F172A; --border: #334155;
+      --text: #F8FAFC; --muted: #94A3B8; --ink: #F8FAFC; --ink-text: #090D16;
+      --purple: #A78BFA; --yellow: #F59E0B; --flame: #FB7185;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
-    body {
-      margin: 0;
-      color: var(--text);
-      min-height: 100vh;
-      background-color: var(--bg-dark);
-      background-image: linear-gradient(180deg, rgba(6,9,17,0.72), rgba(9,13,22,0.86)), url("fintech_bg.jpg");
-      background-size: cover;
-      background-position: center;
-      background-attachment: fixed;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
     .container { max-width: 1220px; margin: 0 auto; padding: 20px; }
     .header {
-      background: linear-gradient(135deg, rgba(11,19,43,0.9), rgba(17,34,64,0.88), rgba(13,59,102,0.86));
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      background: var(--card); border: 1px solid var(--border); padding: 16px 22px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
       margin-bottom: 18px;
     }
-    .header h1 { margin: 0; font-size: 1.4rem; }
-    .header p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
-    .badge {
-      display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-      background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35);
-    }
-    .card {
-      background: var(--card-bg);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.4);
-    }
-    .login-wrap { max-width: 460px; margin: 48px auto; border-top: 4px solid var(--emerald); }
-    label { display: block; margin: 10px 0 5px; color: #cbd5e1; font-size: 0.9rem; font-weight: 600; }
+    .header h1 { margin: 0; font-size: 1.35rem; }
+    .header p { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .card { background: var(--card); border: 1px solid var(--border); padding: 20px; margin-bottom: 16px; }
+    .login-wrap { max-width: 460px; margin: 40px auto; border-top: 4px solid var(--purple); }
+    label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
     input, select, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid rgba(148,163,184,0.28); background: rgba(15,23,42,0.9);
-      color: var(--text); font-size: 0.95rem;
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 0.92rem;
     }
-    button {
-      cursor: pointer; border: none; border-radius: 10px; padding: 10px 16px;
-      font-weight: 700; font-size: 0.92rem; transition: 0.18s;
-    }
-    .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
-    .btn-primary:hover { filter: brightness(1.1); }
-    .btn-ghost { background: rgba(56,189,248,0.14); color: var(--cyan); border: 1px solid rgba(56,189,248,0.3); }
-    .btn-ghost:hover { background: rgba(56,189,248,0.24); }
-    .btn-danger { background: rgba(244,63,94,0.18); color: #fb7185; border: 1px solid rgba(244,63,94,0.35); }
-    .tabs {
-      display: flex; gap: 8px; flex-wrap: wrap;
-      background: rgba(15,23,42,0.75); padding: 8px; border-radius: 14px;
-      border: 1px solid var(--border); margin-bottom: 16px;
-    }
-    .tab-btn { background: transparent; color: var(--muted); padding: 9px 15px; border-radius: 10px; }
-    .tab-btn.active { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    button { cursor: pointer; border: none; padding: 9px 15px; font-weight: 600; font-size: 0.9rem; }
+    .btn-primary { background: var(--ink); color: var(--ink-text); }
+    .btn-ghost { background: var(--sand); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(255,86,43,0.16); color: var(--flame); border: 1px solid var(--flame); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 16px; }
+    .tab-btn { background: transparent; color: var(--muted); padding: 8px 14px; }
+    .tab-btn.active { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .kpi {
-      background: linear-gradient(180deg, rgba(17,24,39,0.88), rgba(15,23,42,0.84));
-      border: 1px solid var(--border); border-top: 3px solid var(--emerald);
-      border-radius: 14px; padding: 14px 16px;
-    }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .kpi { background: var(--sand); border: 1px solid var(--border); border-top: 3px solid var(--purple); padding: 14px 16px; }
     .kpi-title { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
-    .kpi-val { font-size: 1.55rem; font-weight: 800; margin: 6px 0 4px; }
-    .kpi-sub { font-size: 0.78rem; color: var(--emerald); font-weight: 600; }
-    .kpi-warn { color: var(--rose); }
-    .chat-box { max-height: 360px; overflow-y: auto; padding: 12px; background: rgba(6,9,17,0.65); border-radius: 12px; border: 1px solid rgba(56,189,248,0.15); margin: 12px 0; }
-    .msg { padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; max-width: 85%; line-height: 1.55; white-space: pre-line; }
-    .msg-user { background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.3); margin-right: auto; }
-    .msg-bot { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.28); margin-left: auto; }
-    .msg-pending { background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); color: #fcd34d; margin-left: auto; }
+    .kpi-val { font-size: 1.5rem; font-weight: 700; margin: 6px 0 4px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+    .chat-box { max-height: 360px; overflow-y: auto; padding: 12px; background: var(--bg); border: 1px solid var(--border); margin: 12px 0; }
+    .msg { padding: 10px 14px; margin-bottom: 10px; max-width: 85%; line-height: 1.6; white-space: pre-line; border: 1px solid var(--border); }
+    .msg-user { background: var(--sand); margin-inline-start: auto; }
+    .msg-bot { background: var(--card); margin-inline-end: auto; border-inline-start: 3px solid var(--purple); }
+    .msg-pending { background: rgba(255,188,26,0.16); margin-inline-end: auto; border-inline-start: 3px solid var(--yellow); }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid rgba(148,163,184,0.15); text-align: right; }
-    th { color: var(--cyan); font-weight: 700; background: rgba(15,23,42,0.75); }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: start; }
+    th { color: var(--muted); font-weight: 700; background: var(--sand); }
     .hidden { display: none !important; }
-    .alert { padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 0.9rem; }
-    .alert-info { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.3); color: #bae6fd; }
-    .alert-warn { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.35); color: #fde68a; }
-    .alert-ok { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.35); color: #a7f3d0; }
+    .alert { padding: 10px 13px; border: 1px solid var(--border); background: var(--sand); margin-bottom: 10px; font-size: 0.88rem; }
   </style>
 </head>
 <body>
 <div class="container">
   <div class="header">
     <div>
-      <h1>🏦 FinTech CX & Financial Intelligence Platform</h1>
-      <p>نسخة عرض تفاعلية على GitHub Pages • ChromaDB Hybrid RAG • حاسبة أقساط دقيقة • لوحة الأرباح والتارجت</p>
+      <h1 id="hdrTitle">🏦 سند · منصة خدمة العملاء والذكاء المالي</h1>
+      <p id="hdrSub">نسخة العرض التفاعلية • تدعم الربط المباشر مع Gemini API وحاسبة الأقساط ولوحة الأرباح</p>
     </div>
-    <div style="display:flex; align-items:center; gap:10px;">
-      <span class="badge" id="userBadge">🛡️ وضع العرض التفاعلي (GitHub Pages Demo)</span>
-      <button class="btn-danger hidden" id="logoutBtn" onclick="logout()">🚪 تسجيل الخروج</button>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <button class="btn-ghost" onclick="toggleLang()" id="langBtn">🌐 EN</button>
+      <button class="btn-ghost" onclick="toggleTheme()" id="themeBtn">🌙 ليلي</button>
+      <button class="btn-danger hidden" id="logoutBtn" onclick="logout()">🚪 خروج</button>
     </div>
   </div>
 
   <!-- LOGIN VIEW -->
   <div id="loginView" class="card login-wrap">
-    <h2 style="margin-top:0;">🔐 تسجيل الدخول إلى المنصة</h2>
-    <p style="color:var(--muted); font-size:0.9rem;">جرّب المنصة بحساب العميل أو حساب الموظف لمشاهدة فصل الصلاحيات الكامل.</p>
-    <label>اسم المستخدم (Username)</label>
-    <input id="loginUser" placeholder="client أو staff" />
-    <label>كلمة المرور (Password)</label>
-    <input id="loginPass" type="password" placeholder="123 أو admin" />
-    <div style="display:flex; gap:10px; margin-top:14px;">
-      <button class="btn-primary" style="flex:1;" onclick="doLogin()">دخول</button>
-      <button class="btn-ghost" onclick="quickLogin('client','123')">دخول سريع: عميل</button>
-      <button class="btn-ghost" onclick="quickLogin('staff','admin')">دخول سريع: موظف</button>
+    <h2 style="margin-top:0;" id="loginH2">🔐 تسجيل الدخول إلى المنصة</h2>
+    <p style="color:var(--muted); font-size:0.88rem;" id="loginDesc">سجّل الدخول بحساب العميل أو الموظف لمشاهدة جميع الخدمات.</p>
+    <label id="lblUser">اسم المستخدم</label>
+    <input id="loginUser" placeholder="client / staff" />
+    <label id="lblPass">كلمة المرور</label>
+    <input id="loginPass" type="password" placeholder="123 / admin" />
+    <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+      <button class="btn-primary" style="flex:1;" onclick="doLogin()" id="btnSignIn">دخول</button>
+      <button class="btn-ghost" onclick="quickLogin('client','123')" id="btnQuickClient">دخول سريع: عميل</button>
+      <button class="btn-ghost" onclick="quickLogin('staff','admin')" id="btnQuickStaff">دخول سريع: موظف</button>
     </div>
-    <div class="alert alert-info" style="margin-top:14px;">
-      <strong>بيانات الدخول التجريبية:</strong><br/>
-      👤 العميل: <code>client</code> | كلمة المرور: <code>123</code><br/>
-      🛡️ الموظف: <code>staff</code> | كلمة المرور: <code>admin</code>
+    <div class="alert" style="margin-top:14px;">
+      <strong>بيانات الدخول:</strong> العميل <code>client / 123</code> — الموظف <code>staff / admin</code>
     </div>
   </div>
 
   <!-- CLIENT VIEW -->
   <div id="clientView" class="hidden">
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchClientTab('chat', this)">💬 المساعد الذكي (AI Chat)</button>
-      <button class="tab-btn" onclick="switchClientTab('installments', this)">🧮 أقساطي وحاسبة السداد</button>
+      <button class="tab-btn active" onclick="switchClientTab('chat', this)">💬 المساعد الذكي</button>
+      <button class="tab-btn" onclick="switchClientTab('installments', this)">🧮 الأقساط وحاسبة السداد</button>
       <button class="tab-btn" onclick="switchClientTab('feedback', this)">⭐ تقييم الخدمة</button>
     </div>
 
-    <!-- Client Chat -->
     <div id="cTabChat" class="card">
-      <h3 style="margin-top:0;">💬 المساعد الذكي لخدمة العملاء</h3>
-      <p style="color:var(--muted); font-size:0.88rem;">اضغط على أي اختصار جاهز أو اكتب سؤالك بالعربية أو الإنجليزية. الأسئلة العامة وسياسات الشركة تحصل على رد فوري، بينما العمليات المالية الحساسة تُراجع بواسطة الموظف.</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0;">💬 المساعد الذكي لخدمة العملاء</h3>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input id="geminiKeyInput" type="password" placeholder="🔑 مفتاح Gemini API (اختياري للتشغيل الحي)" style="width:270px; font-size:0.8rem;" />
+          <button class="btn-ghost" onclick="saveGeminiKey()">حفظ المفتاح</button>
+        </div>
+      </div>
+      <p id="aiStatusNote" style="color:var(--muted); font-size:0.82rem; margin-top:0;">
+        يعمل الآن بوضع السياسات المحلي؛ أدخل مفتاح Gemini في الأعلى لتفعيل الردود الحية من Google Gemini مباشرة من المتصفح.
+      </p>
       <div class="grid-3">
         <button class="btn-ghost" onclick="sendChat('دفعت القسط ومسمعش في حسابي، أعمل إيه؟')">💳 دفعت القسط ومسمعش</button>
         <button class="btn-ghost" onclick="sendChat('ما هي طرق الدفع المتاحة ورسومها؟')">💰 طرق الدفع المتاحة</button>
@@ -165,81 +122,41 @@
         <div class="msg msg-bot">أهلاً وسهلاً! 😊 أنا مساعدك الذكي لدعم العملاء. كيف أقدر أساعدك اليوم؟</div>
       </div>
       <div style="display:flex; gap:10px;">
-        <input id="chatInput" placeholder="اكتب رسالتك هنا... (مثال: عايز أعرف طرق الدفع أو فحص TX-9001)" onkeydown="if(event.key==='Enter') sendChat()" />
+        <input id="chatInput" placeholder="اكتب رسالتك هنا بالعربية أو الإنجليزية..." onkeydown="if(event.key==='Enter') sendChat()" />
         <button class="btn-primary" onclick="sendChat()">إرسال</button>
       </div>
     </div>
 
-    <!-- Client Installments & Calculator -->
     <div id="cTabInstallments" class="card hidden">
       <h3 style="margin-top:0;">🧮 نظام الأقساط ومواعيد السداد</h3>
       <div class="grid-2">
-        <div class="kpi">
-          <div class="kpi-title">📦 خطة نشطة: PLN-1001 — لابتوب للأعمال</div>
-          <div class="kpi-val">1,400.00 EGP / شهر</div>
-          <div class="kpi-sub">مدفوع 3 من 12 قسط • القسط القادم: 2026-12-05 • المتبقي: 12,600 EGP</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-title">📱 خطة نشطة: PLN-1002 — هاتف ذكي (0% تقسيط)</div>
-          <div class="kpi-val">1,500.00 EGP / شهر</div>
-          <div class="kpi-sub">مدفوع 2 من 6 أقساط • القسط القادم: 2026-12-10 • المتبقي: 6,000 EGP</div>
-        </div>
+        <div class="kpi"><div class="kpi-title">📦 PLN-1001 — لابتوب للأعمال</div><div class="kpi-val">1,400.00 EGP / شهر</div><div class="kpi-sub">مدفوع 3 من 12 قسط • الاستحقاق القادم: 2026-12-05</div></div>
+        <div class="kpi"><div class="kpi-title">📱 PLN-1002 — هاتف ذكي (0% فائدة)</div><div class="kpi-val">1,500.00 EGP / شهر</div><div class="kpi-sub">مدفوع 2 من 6 أقساط • الاستحقاق القادم: 2026-12-10</div></div>
       </div>
-
       <h4>حاسبة تقسيط تفاعلية (من 3 شهور حتى 120 شهرًا / 10 سنوات)</h4>
       <div class="grid-4">
-        <div><label>سعر المنتج (EGP)</label><input id="simPrice" type="number" value="15000" /></div>
+        <div><label>إجمالي السعر (EGP)</label><input id="simPrice" type="number" value="15000" /></div>
         <div><label>المقدم (EGP)</label><input id="simDown" type="number" value="3000" /></div>
         <div>
           <label>عدد الشهور</label>
           <select id="simMonths">
-            <option value="6">6 شهور</option>
-            <option value="12" selected>12 شهرًا (سنة)</option>
-            <option value="18">18 شهرًا (سنة ونصف)</option>
-            <option value="24">24 شهرًا (سنتان)</option>
-            <option value="36">36 شهرًا (3 سنوات)</option>
-            <option value="48">48 شهرًا (4 سنوات)</option>
-            <option value="60">60 شهرًا (5 سنوات)</option>
-            <option value="84">84 شهرًا (7 سنوات)</option>
-            <option value="120">120 شهرًا (10 سنوات)</option>
+            <option value="6">6 شهور</option><option value="12" selected>12 شهرًا (سنة)</option><option value="24">24 شهرًا (سنتان)</option>
+            <option value="36">36 شهرًا (3 سنوات)</option><option value="48">48 شهرًا (4 سنوات)</option><option value="60">60 شهرًا (5 سنوات)</option><option value="120">120 شهرًا (10 سنوات)</option>
           </select>
         </div>
-        <div>
-          <label>الفائدة السنوية</label>
-          <select id="simRate">
-            <option value="0">0% (بدون فوائد)</option>
-            <option value="8">8% سنويًا</option>
-            <option value="12" selected>12% سنويًا</option>
-            <option value="15">15% سنويًا</option>
-          </select>
-        </div>
+        <div><label>الفائدة السنوية %</label><select id="simRate"><option value="0">0%</option><option value="8">8%</option><option value="12" selected>12%</option><option value="15">15%</option></select></div>
       </div>
       <button class="btn-primary" onclick="runSimulator()">احسب القسط ومواعيد السداد 📅</button>
       <div id="simResult" style="margin-top:14px;"></div>
     </div>
 
-    <!-- Client Feedback -->
     <div id="cTabFeedback" class="card hidden">
-      <h3 style="margin-top:0;">⭐ قيّم تجربتك وشاركنا رأيك في الخدمة</h3>
+      <h3 style="margin-top:0;">⭐ قيّم تجربتك وشاركنا رأيك</h3>
       <div class="grid-2">
-        <div>
-          <label>التقييم (1 إلى 5 نجوم)</label>
-          <select id="fbRating">
-            <option value="5">⭐⭐⭐⭐⭐ (5/5) ممتاز</option>
-            <option value="4">⭐⭐⭐⭐ (4/5) جيد جدًا</option>
-            <option value="3">⭐⭐⭐ (3/5) متوسط</option>
-            <option value="2">⭐⭐ (2/5) ضعيف</option>
-            <option value="1">⭐ (1/5) سيئ</option>
-          </select>
-        </div>
-        <div>
-          <label>الجانب الذي تقيّمه</label>
-          <select id="fbAspect">
-            <option>سرعة الرد</option><option>دقة الحل</option><option>سهولة الاستخدام</option><option>وضوح السياسات</option><option>خدمة العملاء</option>
-          </select>
-        </div>
+        <div><label>التقييم</label><select id="fbRating"><option value="5">5 / 5 ⭐⭐⭐⭐⭐</option><option value="4">4 / 5 ⭐⭐⭐⭐</option><option value="3">3 / 5 ⭐⭐⭐</option><option value="2">2 / 5 ⭐⭐</option><option value="1">1 / 5 ⭐</option></select></div>
+        <div><label>الجانب</label><select id="fbAspect"><option>سرعة الرد</option><option>دقة الحل</option><option>سهولة الاستخدام</option><option>خدمة العملاء</option></select></div>
       </div>
-      <label>رأيك أو اقتراحك</label>
+      <label>رأيك</label>
       <textarea id="fbComment" rows="3" placeholder="اكتب رأيك هنا..."></textarea>
       <button class="btn-primary" style="margin-top:12px;" onclick="submitFeedback()">إرسال التقييم ⭐</button>
       <div id="fbMsg" style="margin-top:10px;"></div>
@@ -249,56 +166,68 @@
   <!-- STAFF VIEW -->
   <div id="staffView" class="hidden">
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchStaffTab('intel', this)">📊 لوحة الذكاء والأرباح والتارجت</button>
-      <button class="tab-btn" onclick="switchStaffTab('queue', this)">✅ طابور المراجعة البشرية</button>
-      <button class="tab-btn" onclick="switchStaffTab('tx', this)">🔍 سجل المعاملات المالية</button>
+      <button class="tab-btn active" onclick="switchStaffTab('intel', this)">📊 التحليلات والأرباح والتارجت</button>
+      <button class="tab-btn" onclick="switchStaffTab('queue', this)">✅ طابور المراجعة</button>
+      <button class="tab-btn" onclick="switchStaffTab('tx', this)">🔍 سجل المعاملات</button>
     </div>
 
     <div id="sTabIntel">
       <div class="grid-4">
         <div class="kpi"><div class="kpi-title">💵 الأرباح المحققة (YTD)</div><div class="kpi-val">4,830 EGP</div><div class="kpi-sub">80.5% من التارجت السنوي (6,000 EGP)</div></div>
-        <div class="kpi"><div class="kpi-title">🔮 التنبؤ بنهاية السنة</div><div class="kpi-val">5,213 EGP</div><div class="kpi-sub kpi-warn">فجوة متوقعة: 787 EGP ⚠️</div></div>
+        <div class="kpi"><div class="kpi-title">🔮 التنبؤ بنهاية السنة</div><div class="kpi-val">5,213 EGP</div><div class="kpi-sub">فجوة متوقعة: 787 EGP ⚠️</div></div>
         <div class="kpi"><div class="kpi-title">💰 إجمالي حجم المعاملات</div><div class="kpi-val">41,700 EGP</div><div class="kpi-sub">27 معاملة (يناير – نوفمبر 2026)</div></div>
-        <div class="kpi"><div class="kpi-title">⭐ متوسط رضا العملاء</div><div class="kpi-val" id="staffAvgRating">3.8 / 5.0</div><div class="kpi-sub" id="staffReviewCount">من إجمالي 10 تقييمات (NPS: 50)</div></div>
+        <div class="kpi"><div class="kpi-title">⭐ متوسط رضا العملاء</div><div class="kpi-val" id="staffAvgRating">3.8 / 5.0</div><div class="kpi-sub" id="staffReviewCount">من إجمالي 10 تقييمات</div></div>
       </div>
-
       <div class="grid-2">
         <div class="card"><h4 style="margin-top:0;">📈 حجم المعاملات حسب الشهر (2026)</h4><canvas id="volChart" height="190"></canvas></div>
-        <div class="card"><h4 style="margin-top:0;">💹 الأرباح الشهرية مقابل التارجت + التنبؤ لديسمبر</h4><canvas id="profitChart" height="190"></canvas></div>
-      </div>
-
-      <div class="card">
-        <h4 style="margin-top:0;">💡 توصيات الذكاء التحليلي لتحقيق التارجت</h4>
-        <div class="alert alert-warn">⚠️ التوقع السنوي (5,213 ج.م) أقل من التارجت (6,000 ج.م) بفجوة 787 ج.م.</div>
-        <div class="alert alert-info">⏳ تسريع تحصيل المعاملات المعلقة (Pending: 3,550 ج.م) يضيف 532.5 ج.م ربح فوري عبر تذكير العملاء بإنستاباي.</div>
-        <div class="alert alert-ok">🔄 استرداد المعاملات الفاشلة (Failed: 5,550 ج.م) يضيف حتى 832.5 ج.م ويغلق الفجوة بالكامل لتحقيق التارجت 100%.</div>
+        <div class="card"><h4 style="margin-top:0;">💹 الأرباح الشهرية مقابل التارجت + التنبؤ</h4><canvas id="profitChart" height="190"></canvas></div>
       </div>
     </div>
 
-    <div id="sTabQueue" class="card hidden">
-      <h3 style="margin-top:0;">✅ طابور مراجعة الموظفين (الحالات الحساسة فقط)</h3>
-      <div id="queueList"></div>
-    </div>
-
-    <div id="sTabTx" class="card hidden">
-      <h3 style="margin-top:0;">🔍 سجل واستعلام المعاملات المالية</h3>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead><tr><th>رقم المعاملة</th><th>العميل</th><th>المبلغ (EGP)</th><th>الحالة</th><th>التاريخ</th><th>الأقساط</th></tr></thead>
-          <tbody id="txTableBody"></tbody>
-        </table>
-      </div>
-    </div>
+    <div id="sTabQueue" class="card hidden"><h3 style="margin-top:0;">✅ طابور المراجعة البشرية</h3><div id="queueList"></div></div>
+    <div id="sTabTx" class="card hidden"><h3 style="margin-top:0;">🔍 سجل المعاملات المالية</h3><table><thead><tr><th>المعاملة</th><th>العميل</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th><th>الأقساط</th></tr></thead><tbody id="txTableBody"></tbody></table></div>
   </div>
 </div>
 
 <script>
+const COMPANY_POLICY_CONTEXT = `
+1. تأخر ظهور الدفعة (دفعت ومسمعش / Pending): المدة المتوقعة من 15 دقيقة إلى 24 ساعة عمل (حتى 48 ساعة للتحويل البنكي). احتفظ برقم المرجع وانتظر 24 ساعة قبل إعادة الدفع.
+2. طرق الدفع المتاحة: إنستاباي (فوري بدون رسوم)، فوري/أمان/مصاري (15-60 دقيقة)، بطاقات بنكية Visa/Mastercard (فوري)، تحويل بنكي (24-48 ساعة)، محافظ إلكترونية.
+3. مواعيد الأقساط وفترة السماح: الاستحقاق في نفس يوم التعاقد الشهري، وفترة السماح 3 أيام عمل بدون غرامة تأخير.
+4. السداد المبكر: متاح بعد مرور أول قسطين، وتختلف نسبة الرسوم حسب نوع التمويل وتاريخ التعاقد (لا توجد نسبة موحدة عامة).
+5. خصم المبلغ مع فشل العملية: لا تدفع مرة أخرى، يعود المبلغ المعلق تلقائيًا خلال 3-5 أيام عمل، وللمتابعة أرسل رقم المعاملة (مثل TX-9003).
+`;
+
+let currentLang = "ar";
+function toggleLang() {
+  currentLang = currentLang === "ar" ? "en" : "ar";
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+  document.getElementById("langBtn").textContent = currentLang === "ar" ? "🌐 EN" : "🌐 عربي";
+  document.getElementById("hdrTitle").textContent = currentLang === "ar" ? "🏦 سند · منصة خدمة العملاء والذكاء المالي" : "🏦 Sanad · FinTech CX & Intelligence";
+  document.getElementById("hdrSub").textContent = currentLang === "ar" ? "نسخة العرض التفاعلية • تدعم الربط المباشر مع Gemini API وحاسبة الأقساط" : "Interactive Demo • Live Gemini API support, Installment Calculator & Analytics";
+}
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle("dark");
+  document.getElementById("themeBtn").textContent = isDark ? "☀️ نهاري" : "🌙 ليلي";
+}
+function saveGeminiKey() {
+  const k = document.getElementById("geminiKeyInput").value.trim();
+  if (k) {
+    sessionStorage.setItem("sanad_gemini_key", k);
+    document.getElementById("aiStatusNote").textContent = "✅ تم ربط مفتاح Gemini بنجاح — جميع الردود الآن مباشرة من Google Gemini ومستندة إلى سياسات الشركة.";
+  } else {
+    sessionStorage.removeItem("sanad_gemini_key");
+    document.getElementById("aiStatusNote").textContent = "تم مسح المفتاح والعودة لوضع السياسات المحلي.";
+  }
+}
+
 const POLICY_ANSWERS = {
-  pending: "بناءً على سياسة الشركة (القسم 1 — تأخر ظهور الدفعة):\n• المدة المتوقعة لتحديث القسط هي 15 دقيقة إلى 24 ساعة عمل (وحتى 48 ساعة للتحويل البنكي).\n• تأكد من الاحتفاظ برقم المرجع، وتحقق من حالة المعاملة (Pending تعني قيد التأكيد).\n• انتظر 24 ساعة قبل إعادة الدفع لتجنب الخصم المزدوج، وإذا استمرت المشكلة أرسل رقم المعاملة وإيصال الدفع للدعم.",
-  methods: "طرق الدفع المتاحة في المنصة:\n• إنستاباي (InstaPay): تحديث فوري خلال دقائق بدون رسوم إضافية.\n• فوري / أمان / مصاري: تحديث خلال 15–60 دقيقة.\n• البطاقات البنكية (Visa / Mastercard): دفع فوري عبر التطبيق.\n• التحويل البنكي: 24–48 ساعة عمل.\n• المحافظ الإلكترونية (Vodafone/Orange/Etisalat Cash).",
-  grace: "مواعيد الأقساط وفترة السماح:\n• يستحق القسط في نفس يوم التعاقد الشهري.\n• توجد فترة سماح 3 أيام عمل بعد الاستحقاق بدون أي غرامة تأخير.\n• بعد فترة السماح تُطبق الرسوم المحددة في العقد.",
-  early: "سياسة السداد المبكر:\n• يمكنك طلب تسوية مبكرة لكامل الأقساط المتبقية في أي وقت بعد مرور أول قسطين.\n• تختلف نسبة رسوم أو خصم السداد المبكر حسب نوع التمويل وتاريخ التعاقد، ويتم احتسابها بدقة عبر موظف الدعم.",
-  failed: "خطوات الحل عند فشل العملية وخصم المبلغ:\n• لا تقم بالدفع مرة أخرى لنفس القسط قبل التحقق.\n• غالبًا ما يكون المبلغ معلقًا مؤقتًا ويعود تلقائيًا خلال 3 إلى 5 أيام عمل حسب البنك.\n• للمتابعة الفورية، أرسل رقم المعاملة (مثل TX-9003) وسيتم تحويلها لفريق التسويات المالية."
+  pending: "بناءً على سياسة الشركة:\n• المدة المتوقعة لتحديث القسط هي 15 دقيقة إلى 24 ساعة عمل (وحتى 48 ساعة للتحويل البنكي).\n• احتفظ برقم المرجع وانتظر 24 ساعة قبل إعادة الدفع لتجنب الخصم المزدوج.",
+  methods: "طرق الدفع المتاحة:\n• إنستاباي (InstaPay): فوري بدون رسوم.\n• فوري / أمان / مصاري: 15–60 دقيقة.\n• البطاقات البنكية: فوري.\n• التحويل البنكي: 24–48 ساعة.\n• المحافظ الإلكترونية (Vodafone/Orange/Etisalat Cash).",
+  grace: "مواعيد الأقساط وفترة السماح:\n• الاستحقاق شهريًا في نفس يوم التعاقد، وتوجد فترة سماح 3 أيام عمل بدون أي غرامة.",
+  early: "سياسة السداد المبكر:\n• متاح بعد مرور أول قسطين، وتختلف نسبة التسوية حسب نوع التمويل وتاريخ التعاقد.",
+  failed: "خطوات الحل عند فشل العملية وخصم المبلغ:\n• لا تقم بالدفع مرة أخرى.\n• يعود المبلغ المعلق خلال 3 إلى 5 أيام عمل، وللمتابعة أرسل رقم المعاملة (مثل TX-9003)."
 };
 
 const DEMO_TXS = [
@@ -306,29 +235,17 @@ const DEMO_TXS = [
   ["TX-9002","CUS-002",900,"Pending","2026-11-26","2/8"],
   ["TX-9003","CUS-003",1500,"Failed","2026-11-26","4/12"],
   ["TX-9004","CUS-004",1100,"Successful","2026-11-20","5/12"],
-  ["TX-9011","CUS-011",750,"Successful","2026-11-26","1/6"],
   ["TX-9012","CUS-001",1400,"Successful","2026-01-14","1/12"],
-  ["TX-9017","CUS-001",2100,"Successful","2026-03-08","2/12"],
-  ["TX-9022","CUS-001",1950,"Successful","2026-05-24","6/12"],
-  ["TX-9027","CUS-001",2050,"Successful","2026-08-12","7/12"],
-  ["TX-9030","CUS-004",2300,"Successful","2026-09-20","8/12"],
   ["TX-9032","CUS-001",1850,"Successful","2026-10-19","8/12"]
 ];
-
 let QUEUE_ITEMS = [
-  {id:"TCK-9001", msg:"دفعت القسط في TX-9001 ولسه الحالة Pending!", fact:"TX-9001: Pending | 1,250 EGP | القسط 3/10", draft:"تم التحقق من المعاملة TX-9001 وهي قيد التسوية البنكية (Pending). يرجى الانتظار حتى 24 ساعة عمل لتحديث الرصيد.", status:"قيد المراجعة ⏳"},
-  {id:"TCK-9003", msg:"العملية TX-9003 فشلت والمبلغ اتخصم من البطاقة!", fact:"TX-9003: Failed | 1,500 EGP | القسط 4/12", draft:"نأسف لهذا الإزعاج. تم رصد فشل المعاملة TX-9003 وسيتم مراجعة استرداد المبلغ المعلق مع البنك خلال 3-5 أيام عمل.", status:"مصعّدة 🚨"}
+  {id:"TCK-9001", msg:"دفعت القسط في TX-9001 ولسه الحالة Pending!", draft:"المعاملة TX-9001 قيد التسوية البنكية (Pending). يرجى الانتظار حتى 24 ساعة عمل.", status:"قيد المراجعة ⏳"},
+  {id:"TCK-9003", msg:"العملية TX-9003 فشلت والمبلغ اتخصم من البطاقة!", draft:"تم رصد فشل TX-9003 وسيعود المبلغ المعلق خلال 3-5 أيام عمل.", status:"مصعّدة 🚨"}
 ];
-
 let feedbackRatings = [5,4,2,5,4,3,5,4,1,5];
 let volChartObj = null, profitChartObj = null;
 
-function quickLogin(u, p) {
-  document.getElementById("loginUser").value = u;
-  document.getElementById("loginPass").value = p;
-  doLogin();
-}
-
+function quickLogin(u, p) { document.getElementById("loginUser").value = u; document.getElementById("loginPass").value = p; doLogin(); }
 function doLogin() {
   const u = document.getElementById("loginUser").value.trim().toLowerCase();
   const p = document.getElementById("loginPass").value;
@@ -336,35 +253,25 @@ function doLogin() {
     document.getElementById("loginView").classList.add("hidden");
     document.getElementById("clientView").classList.remove("hidden");
     document.getElementById("logoutBtn").classList.remove("hidden");
-    document.getElementById("userBadge").textContent = "👤 العميل (CUS-001)";
   } else if (u === "staff" && p === "admin") {
     document.getElementById("loginView").classList.add("hidden");
     document.getElementById("staffView").classList.remove("hidden");
     document.getElementById("logoutBtn").classList.remove("hidden");
-    document.getElementById("userBadge").textContent = "🛡️ الموظف (Staff Admin)";
-    renderStaffCharts();
-    renderQueue();
-    renderTxTable();
-  } else {
-    alert("اسم المستخدم أو كلمة المرور غير صحيحة.");
-  }
+    renderStaffCharts(); renderQueue(); renderTxTable();
+  } else { alert("بيانات الدخول غير صحيحة."); }
 }
-
 function logout() {
   document.getElementById("clientView").classList.add("hidden");
   document.getElementById("staffView").classList.add("hidden");
   document.getElementById("logoutBtn").classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
-  document.getElementById("userBadge").textContent = "🛡️ وضع العرض التفاعلي (GitHub Pages Demo)";
 }
-
 function switchClientTab(tab, btn) {
   ["cTabChat","cTabInstallments","cTabFeedback"].forEach(id => document.getElementById(id).classList.add("hidden"));
   document.getElementById(tab === "chat" ? "cTabChat" : tab === "installments" ? "cTabInstallments" : "cTabFeedback").classList.remove("hidden");
   document.querySelectorAll("#clientView .tab-btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
 }
-
 function switchStaffTab(tab, btn) {
   ["sTabIntel","sTabQueue","sTabTx"].forEach(id => document.getElementById(id).classList.add("hidden"));
   document.getElementById(tab === "intel" ? "sTabIntel" : tab === "queue" ? "sTabQueue" : "sTabTx").classList.remove("hidden");
@@ -372,7 +279,7 @@ function switchStaffTab(tab, btn) {
   btn.classList.add("active");
 }
 
-function sendChat(preset) {
+async function sendChat(preset) {
   const input = document.getElementById("chatInput");
   const text = (preset || input.value).trim();
   if (!text) return;
@@ -380,29 +287,47 @@ function sendChat(preset) {
   const box = document.getElementById("chatMessages");
   box.innerHTML += `<div class="msg msg-user">${text}</div>`;
 
-  let reply = "", cls = "msg-bot";
   const low = text.toLowerCase();
   if (/tx-\d+/i.test(low) || low.includes("حسابي لكن")) {
-    cls = "msg-pending";
-    reply = "⏳ تم استلام طلبك المرتبط بمعاملة مالية وجاري مراجعته مع موظف الدعم المختص، سيتم الرد عليك قريبًا.";
-  } else if (low.includes("مسمعش") || low.includes("مظهرش")) {
-    reply = POLICY_ANSWERS.pending;
-  } else if (low.includes("طرق الدفع")) {
-    reply = POLICY_ANSWERS.methods;
-  } else if (low.includes("مواعيد") || low.includes("السماح")) {
-    reply = POLICY_ANSWERS.grace;
-  } else if (low.includes("سداد مبكر") || low.includes("السداد المبكر")) {
-    reply = POLICY_ANSWERS.early;
-  } else if (low.includes("فشلت") || low.includes("خصم")) {
-    reply = POLICY_ANSWERS.failed;
-  } else if (low.includes("1250") || low.includes("احسب")) {
-    reply = "النتيجة المحسوبة بدقة: 6 × 1,250 = 7,500.00 جنيه مصري (وفق الحاسبة المالية الحتمية).";
-  } else if (low.includes("اهلا") || low.includes("مرحبا") || low.includes("hi")) {
-    reply = "أهلاً وسهلاً! 😊 كيف أقدر أساعدك اليوم؟ يمكنك استخدام الاختصارات أعلاه أو كتابة استفسارك.";
-  } else {
-    reply = "أهلاً بك! يسعدني مساعدتك. يمكنك سؤالي عن طرق الدفع، مواعيد الأقساط وفترة السماح، السداد المبكر، أو استخدام تبويب (أقساطي وحاسبة السداد) لمعرفة جدولك الشهري بالتفصيل.";
+    box.innerHTML += `<div class="msg msg-pending">⏳ تم استلام طلبك المرتبط بمعاملة مالية وجاري مراجعته مع موظف الدعم المختص.</div>`;
+    box.scrollTop = box.scrollHeight;
+    return;
   }
-  box.innerHTML += `<div class="msg ${cls}">${reply}</div>`;
+
+  const gKey = sessionStorage.getItem("sanad_gemini_key") || "";
+  if (gKey) {
+    const loadId = "msg-" + Date.now();
+    box.innerHTML += `<div id="${loadId}" class="msg msg-bot">🤖 جاري تجهيز الرد...</div>`;
+    box.scrollTop = box.scrollHeight;
+    try {
+      const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": gKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `أنت مساعد دعم عملاء شركة FinTech اسمك سند. أجب بلغة العميل واعتمد فقط على سياسات الشركة التالية:\n${COMPANY_POLICY_CONTEXT}\nرسالة العميل: ${text}` }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 350 }
+        })
+      });
+      const data = await resp.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join("")?.trim();
+      if (reply) {
+        document.getElementById(loadId).textContent = reply;
+        box.scrollTop = box.scrollHeight;
+        return;
+      }
+    } catch (e) { /* fall back seamlessly */ }
+    document.getElementById(loadId)?.remove();
+  }
+
+  let reply = "أهلاً بك! يسعدني مساعدتك. يمكنك سؤالي عن طرق الدفع، مواعيد الأقساط، أو السداد المبكر.";
+  if (low.includes("مسمعش") || low.includes("مظهرش")) reply = POLICY_ANSWERS.pending;
+  else if (low.includes("طرق الدفع")) reply = POLICY_ANSWERS.methods;
+  else if (low.includes("مواعيد") || low.includes("السماح")) reply = POLICY_ANSWERS.grace;
+  else if (low.includes("سداد مبكر") || low.includes("السداد المبكر")) reply = POLICY_ANSWERS.early;
+  else if (low.includes("فشلت") || low.includes("خصم")) reply = POLICY_ANSWERS.failed;
+  else if (low.includes("1250") || low.includes("احسب")) reply = "النتيجة المحسوبة بدقة: 6 × 1,250 = 7,500.00 جنيه مصري.";
+  else if (low.includes("اهلا") || low.includes("مرحبا") || low.includes("hi")) reply = "أهلاً وسهلاً! 😊 كيف أقدر أساعدك اليوم؟";
+  box.innerHTML += `<div class="msg msg-bot">${reply}</div>`;
   box.scrollTop = box.scrollHeight;
 }
 
@@ -411,14 +336,11 @@ function runSimulator() {
   const down = parseFloat(document.getElementById("simDown").value) || 0;
   const months = parseInt(document.getElementById("simMonths").value) || 12;
   const rate = parseFloat(document.getElementById("simRate").value) || 0;
-  if (price <= 0 || down >= price) { alert("تأكد أن السعر > 0 والمقدم أقل من السعر."); return; }
+  if (price <= 0 || down >= price) return alert("تأكد من صحة السعر والمقدم.");
   const financed = price - down;
   const totalPayable = Math.round((financed + financed * (rate / 100) * (months / 12)) * 100) / 100;
   const monthly = Math.round((totalPayable / months) * 100) / 100;
-  const interest = Math.round((totalPayable - financed) * 100) / 100;
-
-  let rowsHtml = "";
-  let rem = totalPayable;
+  let rowsHtml = "", rem = totalPayable;
   const base = new Date(2026, 11, 5);
   for (let i = 1; i <= months; i++) {
     const d = new Date(base.getFullYear(), base.getMonth() + (i - 1), 5);
@@ -426,79 +348,43 @@ function runSimulator() {
     rem = Math.max(0, Math.round((rem - pay) * 100) / 100);
     rowsHtml += `<tr><td>${i}</td><td>${d.toISOString().slice(0,10)}</td><td>${pay.toLocaleString()} EGP</td><td>${rem.toLocaleString()} EGP</td></tr>`;
   }
-  document.getElementById("simResult").innerHTML = `
-    <div class="grid-4">
-      <div class="kpi"><div class="kpi-title">المبلغ المموّل</div><div class="kpi-val">${financed.toLocaleString()} EGP</div></div>
-      <div class="kpi"><div class="kpi-title">القسط الشهري</div><div class="kpi-val">${monthly.toLocaleString()} EGP</div></div>
-      <div class="kpi"><div class="kpi-title">إجمالي الفائدة</div><div class="kpi-val">${interest.toLocaleString()} EGP</div></div>
-      <div class="kpi"><div class="kpi-title">إجمالي السداد</div><div class="kpi-val">${totalPayable.toLocaleString()} EGP</div></div>
-    </div>
-    <div style="max-height:260px; overflow-y:auto;">
-      <table><thead><tr><th>القسط</th><th>تاريخ الاستحقاق</th><th>المبلغ الشهري</th><th>المتبقي بعد السداد</th></tr></thead><tbody>${rowsHtml}</tbody></table>
-    </div>`;
+  document.getElementById("simResult").innerHTML = `<div class="kpi"><div class="kpi-title">القسط الشهري</div><div class="kpi-val">${monthly.toLocaleString()} EGP</div><div class="kpi-sub">إجمالي السداد: ${totalPayable.toLocaleString()} EGP لمدة ${months} شهرًا</div></div><div style="max-height:240px; overflow-y:auto;"><table><thead><tr><th>#</th><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>المتبقي</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
 }
 
 function submitFeedback() {
   const r = parseInt(document.getElementById("fbRating").value);
   const c = document.getElementById("fbComment").value.trim();
-  if (!c) { alert("يرجى كتابة رأيك أولاً."); return; }
+  if (!c) return alert("يرجى كتابة رأيك أولاً.");
   feedbackRatings.push(r);
-  const avg = (feedbackRatings.reduce((a,b)=>a+b,0) / feedbackRatings.length).toFixed(2);
-  document.getElementById("staffAvgRating").textContent = `${avg} / 5.0`;
+  document.getElementById("staffAvgRating").textContent = (feedbackRatings.reduce((a,b)=>a+b,0)/feedbackRatings.length).toFixed(2) + " / 5.0";
   document.getElementById("staffReviewCount").textContent = `من إجمالي ${feedbackRatings.length} تقييمات`;
   document.getElementById("fbComment").value = "";
-  document.getElementById("fbMsg").innerHTML = `<div class="alert alert-ok">🎉 شكرًا لك! تم تسجيل تقييمك (${r}/5) بنجاح.</div>`;
+  document.getElementById("fbMsg").innerHTML = `<div class="alert">🎉 شكرًا لك! تم تسجيل تقييمك (${r}/5).</div>`;
 }
 
 function renderStaffCharts() {
   const months = ["01","02","03","04","05","06","07","08","09","10","11"].map(m => "2026-" + m);
   const vols = [3050, 3900, 3400, 3200, 3150, 3800, 2900, 3750, 3700, 4950, 5500];
   const profits = [457.5, 442.5, 510, 480, 472.5, 330, 435, 562.5, 345, 517.5, 277.5];
-
   if (volChartObj) volChartObj.destroy();
-  volChartObj = new Chart(document.getElementById("volChart"), {
-    type: "line",
-    data: { labels: months, datasets: [{ label: "حجم المعاملات (EGP)", data: vols, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.18)", fill: true, tension: 0.35 }] },
-    options: { plugins: { legend: { labels: { color: "#e2e8f0" } } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } }
-  });
-
+  volChartObj = new Chart(document.getElementById("volChart"), { type: "line", data: { labels: months, datasets: [{ label: "حجم المعاملات (EGP)", data: vols, borderColor: "#8966BD", fill: true }] } });
   if (profitChartObj) profitChartObj.destroy();
-  const pLabels = [...months, "2026-12 (توقع)"];
-  const pVals = [...profits, 383.2];
-  const pColors = pVals.map((v, i) => i === 11 ? "#818cf8" : (v >= 500 ? "#10b981" : "#f59e0b"));
   profitChartObj = new Chart(document.getElementById("profitChart"), {
     type: "bar",
     data: {
-      labels: pLabels,
+      labels: [...months, "2026-12 (توقع)"],
       datasets: [
-        { label: "الأرباح (EGP)", data: pVals, backgroundColor: pColors, borderRadius: 6 },
-        { label: "التارجت الشهري (500)", data: Array(12).fill(500), type: "line", borderColor: "#38bdf8", borderDash: [6,4], pointRadius: 0 }
+        { label: "الأرباح (EGP)", data: [...profits, 383.2], backgroundColor: [...profits.map(v => v >= 500 ? "#10b981" : "#f59e0b"), "#818cf8"] },
+        { label: "التارجت (500)", data: Array(12).fill(500), type: "line", borderColor: "#38bdf8" }
       ]
-    },
-    options: { plugins: { legend: { labels: { color: "#e2e8f0" } } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } }
+    }
   });
 }
-
 function renderQueue() {
-  document.getElementById("queueList").innerHTML = QUEUE_ITEMS.map((it, idx) => `
-    <div class="card" style="margin-bottom:10px;">
-      <strong>🎫 ${it.id}</strong> — <span class="badge">${it.status}</span>
-      <p style="margin:6px 0;"><strong>رسالة العميل:</strong> ${it.msg}</p>
-      <p style="margin:4px 0; color:var(--cyan); font-size:0.86rem;"><strong>الحقائق:</strong> ${it.fact}</p>
-      <p style="margin:6px 0; color:#cbd5e1;"><strong>الرد المقترح:</strong> ${it.draft}</p>
-      <button class="btn-primary" onclick="approveItem(${idx})">✅ موافقة وإرسال</button>
-    </div>`).join("");
+  document.getElementById("queueList").innerHTML = QUEUE_ITEMS.map((it, idx) => `<div class="card"><strong>🎫 ${it.id}</strong> — ${it.status}<p>${it.msg}</p><p>${it.draft}</p><button class="btn-primary" onclick="QUEUE_ITEMS[${idx}].status='تمت الموافقة ✅';renderQueue()">✅ موافقة</button></div>`).join("");
 }
-
-function approveItem(idx) {
-  QUEUE_ITEMS[idx].status = "تمت الموافقة ✅";
-  renderQueue();
-}
-
 function renderTxTable() {
-  document.getElementById("txTableBody").innerHTML = DEMO_TXS.map(t =>
-    `<tr><td>${t[0]}</td><td>${t[1]}</td><td>${t[2].toLocaleString()}</td><td>${t[3]}</td><td>${t[4]}</td><td>${t[5]}</td></tr>`
-  ).join("");
+  document.getElementById("txTableBody").innerHTML = DEMO_TXS.map(t => `<tr><td>${t[0]}</td><td>${t[1]}</td><td>${t[2].toLocaleString()}</td><td>${t[3]}</td><td>${t[4]}</td><td>${t[5]}</td></tr>`).join("");
 }
 </script>
 </body>

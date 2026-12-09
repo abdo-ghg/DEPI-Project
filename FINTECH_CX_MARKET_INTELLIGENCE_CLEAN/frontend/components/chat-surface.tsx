@@ -6,24 +6,35 @@ import { IconArrowUpRight, IconClock, IconPlus, IconSend, IconShield } from "@/c
 import { ApiNotice, Pill, StatusPill, inputClass } from "@/components/ui";
 import { api, normalizeConversation, normalizeConversations } from "@/lib/api";
 import { demoConversations, quickActions } from "@/lib/demo";
+import { usePreferences } from "@/lib/preferences";
 import { useResource } from "@/lib/use-resource";
 import type { ChatMessage, Conversation } from "@/lib/types";
 
-const statePill = (state?: ChatMessage["state"]) => {
-  if (state === "auto") return <Pill tone="purple" dot="bg-purple">auto reply</Pill>;
-  if (state === "pending") return <Pill tone="yellow" dot="bg-yellow">pending review</Pill>;
-  if (state === "escalated") return <Pill tone="flame" dot="bg-flame">escalated</Pill>;
+const statePill = (state: ChatMessage["state"], lang: "ar" | "en") => {
+  if (state === "auto") return <Pill tone="purple" dot="bg-purple">{lang === "ar" ? "رد تلقائي" : "auto reply"}</Pill>;
+  if (state === "pending") return <Pill tone="yellow" dot="bg-yellow">{lang === "ar" ? "قيد المراجعة" : "pending review"}</Pill>;
+  if (state === "escalated") return <Pill tone="flame" dot="bg-flame">{lang === "ar" ? "مصعّدة" : "escalated"}</Pill>;
   return null;
 };
 
 export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
+  const { lang } = usePreferences();
+  const isAr = lang === "ar";
   const resource = useResource(
     () => api.conversations(),
     (raw) => normalizeConversations(raw),
     demoConversations,
   );
-  const [convs, setConvs] = useState<Conversation[]>(demoConversations);
-  const [activeId, setActiveId] = useState<string>(demoConversations[0].id);
+  const [convs, setConvs] = useState<Conversation[]>([
+    {
+      id: "local-init",
+      title: "محادثة جديدة",
+      updatedAt: "الآن",
+      status: "open",
+      messages: [],
+    },
+  ]);
+  const [activeId, setActiveId] = useState<string>("local-init");
   const [draft, setDraft] = useState("");
   const [txId, setTxId] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
@@ -31,13 +42,29 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
   const scroller = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (resource.data.length) {
+    if (resource.source === "api") {
+      if (resource.data.length) {
+        setConvs(resource.data);
+        setActiveId((id) =>
+          resource.data.some((c) => c.id === id) ? id : resource.data[0].id,
+        );
+      } else {
+        setConvs([
+          {
+            id: "local-init",
+            title: isAr ? "محادثة جديدة" : "New conversation",
+            updatedAt: isAr ? "الآن" : "now",
+            status: "open",
+            messages: [],
+          },
+        ]);
+        setActiveId("local-init");
+      }
+    } else if (resource.data.length) {
       setConvs(resource.data);
-      setActiveId((id) =>
-        resource.data.some((c) => c.id === id) ? id : resource.data[0].id,
-      );
+      setActiveId(resource.data[0].id);
     }
-  }, [resource.data]);
+  }, [resource.data, resource.source, isAr]);
 
   const active = useMemo(
     () => convs.find((c) => c.id === activeId) ?? convs[0],
@@ -72,8 +99,8 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
     const id = `local-${Date.now()}`;
     const fresh: Conversation = {
       id,
-      title: "New conversation",
-      updatedAt: "now",
+      title: "محادثة جديدة",
+      updatedAt: "الآن",
       status: "open",
       messages: [],
     };
@@ -98,7 +125,7 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
     setSending(true);
     try {
       const raw = await api.sendMessage({
-        conversation_id: active.id.startsWith("local-") ? undefined : active.id,
+        conversation_id: active.id.startsWith("local-") || active.id.startsWith("conv-") ? undefined : active.id,
         message: message.text,
         transaction_id: message.transactionId,
       });
@@ -111,7 +138,7 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
             ? {
                 ...c,
                 id: nextId,
-                title: c.title === "New conversation" ? message.text.slice(0, 60) : c.title,
+                title: c.title === "محادثة جديدة" || c.title === "New conversation" ? message.text.slice(0, 60) : c.title,
                 messages: [...c.messages, ...updated.messages.filter((m) => m.role !== "user")],
               }
             : c,
@@ -120,8 +147,10 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
     } catch (error) {
       setSendError(
         error instanceof Error
-          ? `${error.message} The message stayed on screen and was not delivered.`
-          : "The message was not delivered.",
+          ? `${error.message}`
+          : isAr
+            ? "تعذر إرسال الرسالة."
+            : "The message was not delivered.",
       );
     } finally {
       setSending(false);
@@ -130,17 +159,23 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
 
   return (
     <div className="grid h-[calc(100vh-72px)] grid-cols-[304px_1fr] overflow-hidden">
-      <div className="flex min-h-0 flex-col border-r border-hair">
+      <div className="flex min-h-0 flex-col border-e border-hair">
         <div className="flex items-center justify-between px-6 pb-3 pt-5">
           <div>
-            <h1 className="text-title font-medium">Support chat</h1>
+            <h1 className="text-title font-medium">{isAr ? "المحادثة الذكية" : "Support chat"}</h1>
             <p className="mt-1 text-[11px] text-mist">
-              {variant === "staff" ? "staff test surface" : "answers cite your policy"}
+              {variant === "staff"
+                ? isAr
+                  ? "مساحة اختبار الموظف"
+                  : "staff test surface"
+                : isAr
+                  ? "الردود موثقة من السياسات"
+                  : "answers cite your policy"}
             </p>
           </div>
           <button onClick={newConversation} className="btn-quiet px-2.5 py-1.5">
             <IconPlus size={13} />
-            New
+            {isAr ? "جديدة" : "New"}
           </button>
         </div>
 
@@ -151,7 +186,7 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
               <button
                 key={c.id}
                 onClick={() => setActiveId(c.id)}
-                className={`block w-full border-b border-hair px-6 py-3.5 text-left transition-colors ${
+                className={`block w-full border-b border-hair px-6 py-3.5 text-start transition-colors ${
                   isActive ? "bg-beige" : "hover:bg-sand/60"
                 }`}
               >
@@ -161,9 +196,9 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">
                   <span className="text-[10.5px] text-mist">
-                    {c.messages.length} message{c.messages.length === 1 ? "" : "s"}
+                    {isAr ? `${c.messages.length} رسالة` : `${c.messages.length} messages`}
                   </span>
-                  <span className="ml-auto">
+                  <span className="ms-auto">
                     <StatusPill status={c.status === "open" ? "ACTIVE" : c.status.toUpperCase()} />
                   </span>
                 </div>
@@ -177,21 +212,21 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
         <div className="flex items-center gap-4 border-b border-hair px-8 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <h2 className="truncate text-[16px] font-medium leading-6">{active?.title ?? "Conversation"}</h2>
+              <h2 className="truncate text-[16px] font-medium leading-6">{active?.title ?? "المحادثة"}</h2>
               {active ? <span className="text-[10.5px] text-mist">#{active.id}</span> : null}
             </div>
             <p className="mt-0.5 text-[11px] text-mist">
-              {variant === "staff" ? "Staff view · same thread the customer sees" : "Nuqta Finance · support"}
+              {variant === "staff" ? "عرض الموظف · نفس المحادثة التي يراها العميل" : "سند للتمويل · خدمة العملاء"}
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <span className="flex items-center gap-1.5 border border-line px-2 py-1 text-[10.5px] text-graphite">
               <IconShield size={11} className="text-purple" />
-              grounded
+              موثّق من السياسات
             </span>
             {variant === "staff" ? (
               <Link href="/staff/tickets/analyze" className="btn-quiet py-1.5">
-                Open in analyzer
+                فتح في المحلل
                 <IconArrowUpRight size={12} />
               </Link>
             ) : null}
@@ -208,9 +243,9 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
           <div className="space-y-5">
             {(active?.messages ?? []).length === 0 ? (
               <div className="border border-dashed border-line px-5 py-8 text-center">
-                <p className="text-[13px] font-medium">Nothing here yet</p>
+                <p className="text-[13px] font-medium">لا توجد رسائل بعد</p>
                 <p className="mx-auto mt-1 max-w-[340px] text-[11.5px] leading-[16px] text-mist">
-                  Ask a question below, or pick one of the six shortcuts.
+                  اكتب سؤالك بالأسفل أو اختر أحد الاختصارات السريعة.
                 </p>
               </div>
             ) : null}
@@ -245,31 +280,11 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10.5px] text-mist">Sanad · {msg.at}</span>
-                      {statePill(msg.state)}
+                      <span className="text-[10.5px] text-mist">{isAr ? "سند" : "Sanad"} · {msg.at}</span>
+                      {statePill(msg.state, lang)}
                     </div>
-                    <div className="mt-1.5 border-l-2 border-purple/45 pl-3.5">
-                      <p className="max-w-[620px] text-[14px] leading-[22px]">{msg.text}</p>
-                      {msg.citations?.length ? (
-                        <div className="mt-3 space-y-2">
-                          {msg.citations.map((c, i) => (
-                            <div key={`${msg.id}-c${i}`} className="border border-line bg-cream px-3 py-2">
-                              <div className="flex items-center gap-2">
-                                <span className="text-[11px] font-medium">{c.document}</span>
-                                {c.docType ? (
-                                  <span className="text-[10px] text-mist">{c.docType.replace(/_/g, " ")}</span>
-                                ) : null}
-                                {Number.isFinite(c.score ?? NaN) ? (
-                                  <span className="num ml-auto text-[10px] text-mist">
-                                    {(c.score as number).toFixed(2)}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <p className="mt-1 text-[11.5px] leading-[16px] text-ash">{c.snippet}</p>
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
+                    <div className="mt-1.5 border-s-2 border-purple/45 ps-3.5">
+                      <p className="max-w-[620px] whitespace-pre-line text-[14px] leading-[23px]">{msg.text}</p>
                     </div>
                   </div>
                 </div>
@@ -287,10 +302,20 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
           ) : null}
 
           <div className="mb-2.5 flex flex-wrap gap-1.5">
-            {quickActions.map((q) => (
+            {(isAr
+              ? quickActions
+              : [
+                  "I paid my installment and it hasn't appeared, what should I do?",
+                  "What payment methods and fees are available?",
+                  "What are the due dates and grace period?",
+                  "What are the early settlement terms and fees?",
+                  "What should I do if a payment failed and amount was deducted?",
+                  "Can you calculate the total of 6 installments if each installment is 1,250 EGP?",
+                ]
+            ).map((q) => (
               <button
                 key={q}
-                onClick={() => setDraft(q)}
+                onClick={() => void send(q)}
                 className="border border-line px-2 py-1 text-[10.5px] text-graphite transition-colors hover:border-ink/40 hover:text-ink"
               >
                 {q}
@@ -310,24 +335,26 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
                   }
                 }}
                 rows={2}
-                placeholder="Ask about a plan, a fee or a payment…"
+                placeholder={isAr ? "اسأل عن خطة تقسيط، رسوم، أو عملية دفع…" : "Ask about a plan, a fee, or a payment…"}
                 className="block w-full resize-none bg-transparent px-3.5 pt-2.5 text-[13px] leading-5 outline-none"
               />
               <div className="flex items-center gap-2 px-3 pb-2">
-                <span className="text-[10px] uppercase tracking-[0.1em] text-mist">TX</span>
+                <span className="text-[10px] uppercase tracking-[0.1em] text-mist">{isAr ? "معاملة" : "TX"}</span>
                 <input
                   value={txId}
                   onChange={(e) => setTxId(e.target.value)}
-                  placeholder="TX-1042"
+                  placeholder="TX-9001"
                   className="w-[92px] border-b border-line bg-transparent py-0.5 font-mono text-[11px] outline-none focus:border-ink/40"
                 />
-                <span className="text-[10.5px] text-mist">optional, attaches the transaction to this turn</span>
+                <span className="text-[10.5px] text-mist">
+                  {isAr ? "اختياري، يربط رقم المعاملة بالرسالة" : "optional, attaches transaction ID"}
+                </span>
                 <button
                   onClick={() => void send(draft)}
                   disabled={sending}
-                  className="btn-ink ml-auto py-1.5 disabled:opacity-60"
+                  className="btn-ink ms-auto py-1.5 disabled:opacity-60"
                 >
-                  Send
+                  {sending ? (isAr ? "جاري الإرسال…" : "Sending…") : (isAr ? "إرسال" : "Send")}
                   <IconSend size={12} />
                 </button>
               </div>

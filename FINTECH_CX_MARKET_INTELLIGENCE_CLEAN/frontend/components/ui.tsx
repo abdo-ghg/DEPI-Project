@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePreferences } from "@/lib/preferences";
 
 /* ---------------- formatting ---------------- */
 
@@ -163,21 +164,39 @@ const statusTone: Record<string, { tone: keyof typeof tones; dot: string }> = {
   queued: { tone: "yellow", dot: "bg-yellow" },
 };
 
+const STATUS_AR: Record<string, string> = {
+  PENDING: "قيد الانتظار",
+  APPROVED: "تمت الموافقة",
+  AUTO_APPROVED: "رد تلقائي",
+  ESCALATED_TO_SPECIALIST: "مصعّدة للمختص",
+  REJECTED: "مرفوض",
+  ACTIVE: "نشط",
+  LATE: "متأخر",
+  SETTLED: "مكتمل",
+  PENDING_TX: "معلقة",
+  indexed: "مفهرس",
+  queued: "بالانتظار",
+};
+
 export function StatusPill({ status }: { status: string }) {
+  const { lang } = usePreferences();
   const key = status in statusTone ? status : status.toUpperCase() in statusTone ? status.toUpperCase() : "PENDING";
   const meta = statusTone[key] ?? { tone: "quiet" as const, dot: "bg-mist" };
+  const label = lang === "ar" ? (STATUS_AR[key] ?? STATUS_AR[status.toLowerCase()] ?? status.replace(/_/g, " ")) : status.replace(/_/g, " ").toLowerCase();
   return (
     <Pill tone={meta.tone} dot={meta.dot}>
-      {status.replace(/_/g, " ").toLowerCase()}
+      {label}
     </Pill>
   );
 }
 
 export function SourceBadge({ source, error }: { source: string; error?: string }) {
+  const { lang } = usePreferences();
+  const isAr = lang === "ar";
   if (source === "api") {
     return (
       <Pill tone="quiet" dot="bg-purple">
-        live API
+        {isAr ? "متصل بالخادم" : "live API"}
       </Pill>
     );
   }
@@ -185,12 +204,12 @@ export function SourceBadge({ source, error }: { source: string; error?: string 
     return (
       <span title={error}>
         <Pill tone="yellow" dot="bg-yellow">
-          demo data
+          {isAr ? "بيانات تجريبية" : "demo data"}
         </Pill>
       </span>
     );
   }
-  return <Pill tone="line">loading</Pill>;
+  return <Pill tone="line">{isAr ? "جاري التحميل" : "loading"}</Pill>;
 }
 
 export function ApiNotice({
@@ -202,20 +221,23 @@ export function ApiNotice({
   error?: string;
   onRetry?: () => void;
 }) {
+  const { lang } = usePreferences();
+  const isAr = lang === "ar";
   if (source !== "demo") return null;
   return (
-    <div className="mt-4 flex items-start gap-3 border-l-2 border-yellow bg-butter px-4 py-2.5">
+    <div className="mt-4 flex items-start gap-3 border-s-2 border-yellow bg-butter px-4 py-2.5">
       <span className="dot mt-[6px] bg-yellow" />
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-medium leading-4">Showing the seeded demo payload</p>
+        <p className="text-[12px] font-medium leading-4">
+          {isAr ? "عرض البيانات التجريبية المحلية" : "Showing the seeded demo payload"}
+        </p>
         <p className="mt-0.5 text-[11.5px] leading-[16px] text-graphite">
-          {error || "The API did not answer."} Every number on this screen comes from lib/demo.ts until
-          it does.
+          {error || (isAr ? "تعذر الاتصال بالخادم حاليًا." : "The API did not answer.")}
         </p>
       </div>
       {onRetry ? (
         <button onClick={onRetry} className="shrink-0 text-[11.5px] font-medium text-graphite underline">
-          Retry
+          {isAr ? "إعادة المحاولة" : "Retry"}
         </button>
       ) : null}
     </div>

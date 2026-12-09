@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 import re
-from fastapi import Cookie, Depends, Header, HTTPException, status
+from fastapi import Header, HTTPException, status
 from src.config import TRUSTED_TOKENS, INTERNAL_SERVICE_TOKEN
 
 
@@ -16,62 +16,26 @@ class AuthContext:
     customer_id: str | None = None
 
 
-def resolve_auth_context(
-    authorization: str | None = Header(default=None),
-    sanad_access_token: str | None = Cookie(default=None),
-) -> AuthContext:
+def resolve_auth_context(authorization: str | None = Header(default=None)) -> AuthContext:
     """Resolve trusted tenant_id and actor identity from Bearer token."""
-    token: str | None = None
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.removeprefix("Bearer ").strip()
-    elif sanad_access_token:
-        token = sanad_access_token.strip()
-
-    if not token:
+    if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "UNAUTHENTICATED", "message": "Missing or invalid Bearer token."},
         )
-
+    token = authorization.removeprefix("Bearer ").strip()
     claims = TRUSTED_TOKENS.get(token)
-    if claims:
-        return AuthContext(
-            user_id=str(claims["user_id"]),
-            tenant_id=str(claims["tenant_id"]),
-            role=str(claims["role"]),
-            customer_id=claims["customer_id"],
-        )
-
-    if "." in token:
-        from src.api.auth import read_token
-
-        signed = read_token(token)
-        raw_role = str(signed.get("role", "customer")).lower()
-        role = "staff" if raw_role == "staff" else "customer"
-        customer_id = signed.get("customer_id")
-        if role == "customer" and not customer_id:
-            customer_id = "CUS-001"
-        return AuthContext(
-            user_id=str(signed.get("user_id") or signed.get("email") or "USR-WEB"),
-            tenant_id=str(signed.get("tenant_id") or "TEN-DEMO-01"),
-            role=role,
-            customer_id=str(customer_id) if customer_id else None,
-        )
-
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail={"code": "INVALID_TOKEN", "message": "Token could not be verified."},
-    )
-
-
-def require_staff(auth: AuthContext = Depends(resolve_auth_context)) -> AuthContext:
-    """FastAPI dependency restricting an endpoint to authenticated staff users."""
-    if auth.role != "staff":
+    if not claims:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"code": "STAFF_ROLE_REQUIRED", "message": "Only staff members may access this resource."},
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "INVALID_TOKEN", "message": "Token could not be verified."},
         )
-    return auth
+    return AuthContext(
+        user_id=str(claims["user_id"]),
+        tenant_id=str(claims["tenant_id"]),
+        role=str(claims["role"]),
+        customer_id=claims["customer_id"],
+    )
 
 
 def verify_internal_service_token(x_internal_service_token: str | None = Header(default=None)) -> None:

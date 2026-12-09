@@ -66,13 +66,13 @@ export default function TransactionsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Staff · transactions"
-        title="One transaction, then all of them"
-        sub="Search an id to open the card a customer is asking about, or scan the tenant's whole book below."
+        eyebrow="الموظف · سجل المعاملات"
+        title="الاستعلام عن معاملة وسجل المدفوعات"
+        sub="ابحث برقم المعاملة لعرض حالتها وتفاصيل الأقساط أو استعرض جدول معاملات المؤسسة بالكامل."
         source={<SourceBadge source={all.source} error={all.error} />}
         actions={
           <button onClick={all.reload} className="btn-quiet">
-            Refresh list
+            تحديث القائمة
           </button>
         }
       />
@@ -99,7 +99,7 @@ export default function TransactionsPage() {
 
       {note ? (
         <p
-          className={`mt-3 border-l-2 px-3 py-2 text-[11.5px] leading-[16px] ${
+          className={`mt-3 border-s-2 px-3 py-2 text-[11.5px] leading-[16px] ${
             note.tone === "error"
               ? "border-flame bg-[#FFE7DF] text-graphite"
               : "border-yellow bg-butter text-graphite"
@@ -110,7 +110,7 @@ export default function TransactionsPage() {
       ) : null}
 
       <div className="mt-7 grid grid-cols-[1fr_336px] border-t border-hair pt-7">
-        <div className="pr-9">
+        <div className="pe-9">
           {selected ? (
             <div>
               <div className="flex items-start justify-between gap-6">
@@ -163,7 +163,7 @@ export default function TransactionsPage() {
           )}
 
           <Section className="mt-8" eyebrow="Tenant book" title={`${rows.length} transactions`}>
-            <table className="mt-4 w-full border-collapse text-left">
+            <table className="mt-4 w-full border-collapse text-start">
               <thead>
                 <tr className="border-b border-line">
                   {["ID", "Customer", "Amount", "Progress", "Status", "Method"].map((h) => (
@@ -203,7 +203,7 @@ export default function TransactionsPage() {
           </Section>
         </div>
 
-        <div className="border-l border-hair pl-7">
+        <div className="border-s border-hair ps-7">
           <h2 className="text-title font-medium">Reading a status</h2>
           <div className="mt-3 space-y-3">
             {[

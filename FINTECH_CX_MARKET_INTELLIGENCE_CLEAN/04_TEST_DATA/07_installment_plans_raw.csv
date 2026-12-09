@@ -1,6 +1,0 @@
-plan_id,tenant_id,customer_id,product_name,total_price_egp,down_payment_egp,annual_rate_percent,months,paid_installments,start_date,due_day
-PLN-1001,TEN-DEMO-01,CUS-001,iPhone 15 Pro (Raya),42000,5250,12,12,5,2026-06-05,5
-PLN-1001,TEN-DEMO-01,CUS-001,iPhone 15 Pro (Raya),42000,5250,12,12,5,2026-06-05,5
-PLN-1002,TEN-DEMO-01,CUS-001,Home Appliance Bundle,18000,,10,6,2,2026-10-10,10
-PLN-1003,TEN-DEMO-01,CUS-002,Laptop Workstation,36000,6000,,18,3,invalid-date,15
-PLN-1004,TEN-DEMO-01,CUS-003,Living Room Set,60000,10000,15,24,4,2026-08-01,1

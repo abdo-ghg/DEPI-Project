@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import { PreferencesProvider } from "@/lib/preferences";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sanad · CX & market intelligence",
+  title: "سند · منصة خدمة العملاء والذكاء المالي",
   description:
-    "Customer support, copilot review and market intelligence for financial services teams.",
+    "منصة دعم العملاء الذكية، مراجعة الموظفين، وتحليلات الأقساط والأرباح.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="ar" dir="rtl">
+      <body>
+        <PreferencesProvider>{children}</PreferencesProvider>
+      </body>
     </html>
   );
 }

@@ -5,23 +5,23 @@ import { IconCheck, IconStar } from "@/components/icons";
 import { Field, PageHeader, Section, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
 
-const aspects = ["Speed", "Clarity", "Accuracy", "Staff", "App"];
+const aspects = ["سرعة الرد", "دقة الحل", "سهولة الاستخدام", "وضوح السياسات", "خدمة العملاء"];
 
 export default function FeedbackPage() {
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
-  const [aspect, setAspect] = useState("Accuracy");
+  const [aspect, setAspect] = useState("دقة الحل");
   const [comment, setComment] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "queued">("idle");
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
     if (rating < 1) {
-      setError("Pick a rating from one to five first.");
+      setError("يرجى اختيار تقييم من 1 إلى 5 نجوم أولاً.");
       return;
     }
     if (!comment.trim()) {
-      setError("Write a short comment before submitting.");
+      setError("يرجى كتابة تعليق قصير قبل الإرسال.");
       return;
     }
     setError(null);
@@ -31,22 +31,22 @@ export default function FeedbackPage() {
       setState("sent");
     } catch (err) {
       setState("queued");
-      setError(err instanceof Error ? err.message : "The feedback call failed.");
+      setError(err instanceof Error ? err.message : "تعذر إرسال التقييم.");
     }
   }
 
   return (
     <div>
       <PageHeader
-        eyebrow="Customer · feedback"
-        title="Tell us how the last answer landed"
-        sub="One rating, one aspect, and a sentence if you have one. Ratings feed the service dashboard the staff team works from."
+        eyebrow="العميل · تقييم الخدمة"
+        title="شاركنا رأيك في جودة الخدمة"
+        sub="اختر التقييم والجانب الذي تقيّمه واكتب ملاحظتك لتصل مباشرة إلى لوحة تحليلات فريق الدعم."
       />
 
       <div className="mt-8 grid grid-cols-[1fr_360px] border-t border-hair pt-7">
-        <div className="pr-10">
+        <div className="pe-10">
           <div className="bg-beige px-8 py-7">
-            <p className="eyebrow">Your rating</p>
+            <p className="eyebrow">تقييمك العام</p>
             <div className="mt-3 flex items-center gap-2">
               {[1, 2, 3, 4, 5].map((n) => {
                 const filled = (hover || rating) >= n;
@@ -71,12 +71,12 @@ export default function FeedbackPage() {
                   </button>
                 );
               })}
-              <span className="ml-2 text-[12px] text-ash">
-                {rating ? `${rating} of 5` : "not rated yet"}
+              <span className="ms-2 text-[12px] text-ash">
+                {rating ? `${rating} من 5` : "لم يتم التقييم بعد"}
               </span>
             </div>
 
-            <p className="eyebrow mt-7">What is this about</p>
+            <p className="eyebrow mt-7">الجانب الذي تقيّمه</p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {aspects.map((a) => (
                 <button
@@ -92,19 +92,19 @@ export default function FeedbackPage() {
             </div>
 
             <div className="mt-7">
-              <Field label="Anything else" hint="Optional. This goes to the staff queue with your rating.">
+              <Field label="رأيك أو اقتراحك" hint="اختياري. يصل إلى لوحة تحليلات فريق الدعم مع تقييمك.">
                 <textarea
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   rows={4}
-                  placeholder="The settlement figure matched what the branch told me."
+                  placeholder="مثال: الشات الذكي ساعدني أعرف خطوات حل مشكلة القسط بسرعة..."
                   className={`${inputClass} resize-none`}
                 />
               </Field>
             </div>
 
             {error ? (
-              <p className="mt-3 border-l-2 border-flame bg-[#FFE7DF] px-3 py-2 text-[11.5px] leading-[16px] text-graphite">
+              <p className="mt-3 border-s-2 border-flame bg-[#FFE7DF] px-3 py-2 text-[11.5px] leading-[16px] text-graphite">
                 {error}
               </p>
             ) : null}
@@ -115,23 +115,23 @@ export default function FeedbackPage() {
                 disabled={state === "sending"}
                 className="btn-ink disabled:opacity-60"
               >
-                {state === "sending" ? "Sending…" : "Submit feedback"}
+                {state === "sending" ? "جاري الإرسال…" : "إرسال التقييم"}
               </button>
               {state === "sent" ? (
                 <span className="flex items-center gap-1.5 text-[12px] text-plum">
                   <IconCheck size={13} />
-                  Received. Thank you.
+                  تم استلام تقييمك. شكرًا لك!
                 </span>
               ) : null}
               {state === "queued" ? (
                 <span className="text-[11.5px] text-graphite">
-                  Saved on this device only. POST /api/feedback did not answer.
+                  تم الحفظ محليًا فقط (تعذر الوصول إلى الخادم).
                 </span>
               ) : null}
             </div>
           </div>
 
-          <Section className="mt-9" eyebrow="Your last three ratings" title="What you told us before">
+          <Section className="mt-9" eyebrow="آخر التقييمات" title="آراؤك السابقة">
             <div className="mt-4">
               {[
                 { at: "12 Nov 2026", rating: 5, aspect: "Accuracy", text: "The answer cited the clause, so I stopped worrying about the number." },
@@ -160,7 +160,7 @@ export default function FeedbackPage() {
           </Section>
         </div>
 
-        <div className="border-l border-hair pl-8">
+        <div className="border-s border-hair ps-8">
           <h2 className="text-title font-medium">Where this goes</h2>
           <ol className="mt-4 space-y-4">
             {[
