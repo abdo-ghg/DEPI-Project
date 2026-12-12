@@ -39,9 +39,18 @@ class OfflineDeterministicProvider:
         low = message.lower().strip()
 
         # Greeting & vague help / general inquiry detection
-        greeting_ar = ["أهلا", "اهلا", "مرحبا", "السلام عليكم", "صباح الخير", "مساء الخير", "هاي", "هلا"]
-        greeting_en = ["hi", "hello", "hey", "good morning", "good evening", "greetings"]
-        if any(low == g or low.startswith(g + " ") for g in greeting_ar + greeting_en):
+        clean_low = re.sub(r"[!؟?.,،]+", "", low).strip()
+        greeting_ar = [
+            "أهلا", "اهلا", "مرحبا", "السلام عليكم", "صباح الخير", "مساء الخير",
+            "صباح الفل", "مساء الفل", "هاي", "هلا", "ازيك", "إزيك", "ازيكم", "إزيكم",
+            "عامل اى", "عامل اي", "عامل إيه", "عامل ايه", "عاملة ايه", "عامله ايه",
+            "اخبارك", "أخبارك", "كيف حالك", "سلام", "الو", "ألو",
+        ]
+        greeting_en = [
+            "hi", "hello", "hey", "good morning", "good evening", "good afternoon",
+            "greetings", "how are you", "what's up", "whats up",
+        ]
+        if any(clean_low == g or clean_low.startswith(g + " ") for g in greeting_ar + greeting_en):
             return {"language": language, "category": "greeting", "sentiment": "positive", "priority": "low"}
 
         vague_help = ["عندي مشكلة", "عندى مشكله", "محتاج مساعدة", "محتاج مساعده", "عايز مساعدة", "i have a problem", "i have an issue", "help me", "need help"]
@@ -78,7 +87,13 @@ class OfflineDeterministicProvider:
             return {"language": language, "category": "installment_inquiry", "sentiment": "neutral", "priority": "medium"}
         if any(k in low for k in ["competitor", "market", "سوق", "منافس"]):
             return {"language": language, "category": "market_inquiry", "sentiment": "neutral", "priority": "low"}
-        return {"language": language, "category": "policy_question", "sentiment": "neutral", "priority": "low"}
+        if any(k in low for k in [
+            "سياسة", "سياسات", "شروط", "قواعد", "رسوم", "غرامة", "غرامات", "شكوى", "شكاوى",
+            "الشكاوى", "خصوصية", "بيانات", "تصعيد", "فوري", "انستاباي", "إنستاباي",
+            "policy", "policies", "terms", "rules", "fee", "fees", "penalty", "grace", "privacy", "complaint",
+        ]):
+            return {"language": language, "category": "policy_question", "sentiment": "neutral", "priority": "low"}
+        return {"language": language, "category": "general_inquiry", "sentiment": "neutral", "priority": "low"}
 
     def synthesize_reply(
         self,

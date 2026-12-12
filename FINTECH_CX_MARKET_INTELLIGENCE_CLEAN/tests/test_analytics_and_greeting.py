@@ -69,5 +69,25 @@ def test_arabic_greeting_auto_reply(test_db_setup):
 
         conv = get_chat_conversation(conversation_id=res["conversation_id"], auth=cus_auth, db=db)
         assert conv["messages"][-1]["status"] == "AUTO_APPROVED"
+
+        for msg in ("عامل اى", "ازيك"):
+            g_res = post_chat_message(
+                req=ChatMessageRequest(customer_message=msg),
+                auth=cus_auth,
+                db=db,
+            )
+            assert g_res["customer_visible_status"] == "AUTO_APPROVED"
+            assert g_res["policy_references"] == []
+            assert "أهلاً" in g_res["assistant_placeholder_message"]
+
+        for msg in ("سيب", "يلنت"):
+            u_res = post_chat_message(
+                req=ChatMessageRequest(customer_message=msg),
+                auth=cus_auth,
+                db=db,
+            )
+            assert u_res["customer_visible_status"] == "AUTO_APPROVED"
+            assert u_res["policy_references"] == []
+            assert "بناءً على سياسة الشركة" not in u_res["assistant_placeholder_message"]
     finally:
         db.close()
