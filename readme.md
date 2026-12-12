@@ -1,7 +1,7 @@
-# Sanad — FinTech CX & Market Intelligence (MVP)
+# FinPulse — FinTech CX & Market Intelligence (MVP)
 
 **Product name:** FinTech CX & Market Intelligence SaaS (MVP)  
-**Web UI brand:** Sanad (`sanad-cx-dashboard`)  
+**Web UI brand:** FinPulse (`finpulse-cx-dashboard`)  
 **Backend version:** `0.2.0` (`src/config.py`)  
 **Frontend version:** `0.1.0` (`frontend/package.json`)
 
@@ -43,7 +43,7 @@ Staff get a copilot (ticket analyzer + review queue + RAG upload + analytics). C
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  Sanad Next.js 14 (http://localhost:3000)                       │
+│  FinPulse Next.js 14 (http://localhost:3000)                       │
 │  Customer: /chat  /installments  /feedback                      │
 │  Staff:    /staff/chat  /review-queue  /tickets/analyze         │
 │            /knowledge-base  /analytics  /market  /transactions  │
@@ -124,10 +124,10 @@ FINTECH_CX_MARKET_INTELLIGENCE_CLEAN/
 │   └── 07_installment_plans_raw.csv  # Dirty CSV for /api/installments/plans
 ├── docs/                           # GitHub Pages static demo
 │   └── index.html
-├── frontend/                       # Sanad Next.js app
+├── frontend/                       # FinPulse Next.js app
 │   ├── app/
 │   │   ├── page.tsx                # Redirects by session role
-│   │   ├── layout.tsx              # Metadata: "Sanad · CX & market intelligence"
+│   │   ├── layout.tsx              # Metadata: "FinPulse · منصة خدمة العملاء والذكاء المالي"
 │   │   ├── login/page.tsx          # Sign-in + “Continue with demo data”
 │   │   └── (app)/                  # Authenticated shell
 │   │       ├── layout.tsx          # AppShell
@@ -221,13 +221,13 @@ macOS / Linux:
 export GEMINI_API_KEY="your-google-ai-studio-key"
 ```
 
-**3. Start API + Sanad UI together**
+**3. Start API + FinPulse UI together**
 
 ```bash
 python run.py
 ```
 
-- Sanad (Next.js): [http://localhost:3000](http://localhost:3000) → `/login`
+- FinPulse (Next.js): [http://localhost:3000](http://localhost:3000) → `/login`
 - FastAPI: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - OpenAPI: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
@@ -344,7 +344,7 @@ Streamlit login uses **only** `staff` / `admin` and `client` / `123`, then attac
 
 A third trusted token, `token-staff-ten-demo-02` (`TEN-DEMO-02`), exists for isolation tests; it is not a login-form user.
 
-### Sanad login (`/login`)
+### FinPulse login (`/login`)
 
 1. Open [http://localhost:3000/login](http://localhost:3000/login).
 2. Toggle **Customer** or **Staff** (must match the account; a mismatch returns HTTP 403).
@@ -1487,7 +1487,7 @@ python -m uvicorn src.api.app:app --host 0.0.0.0 --port 8000
 
 For a process manager, point at `src.api.app:app` (factory result is the module-level `app`). Do **not** enable FastAPI `--reload` in production.
 
-**Sanad UI**
+**FinPulse UI**
 
 ```bash
 cd frontend
@@ -1561,4 +1561,4 @@ If `SANAD_DEMO_MODE` is off and `SANAD_USERS` or `SANAD_AUTH_SECRET` is missing,
 
 ---
 
-*Generated from this repository’s FastAPI routers, SQLAlchemy models, Sanad App Router pages, `run.py`, `src/config.py`, and `tests/` — not from generic templates.*
+*Generated from this repository’s FastAPI routers, SQLAlchemy models, FinPulse App Router pages, `run.py`, `src/config.py`, and `tests/` — not from generic templates.*

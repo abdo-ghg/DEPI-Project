@@ -411,10 +411,23 @@ def build_intelligence_payload(
     tx_records: list[dict[str, Any]],
     ticket_records: list[dict[str, Any]],
     market_records: list[dict[str, Any]],
+    status_filter: str | None = None,
+    payment_type_filter: str | None = None,
+    category_filter: str | None = None,
 ) -> dict[str, Any]:
     """Run full preprocessing + feature engineering and return Power BI-style intelligence KPIs & tables."""
     tx_df, tx_report = preprocess_transactions(tx_records)
     tk_df, tk_report = preprocess_tickets(ticket_records)
+
+    if status_filter and status_filter.strip().lower() != "all" and not tx_df.empty:
+        tx_df = tx_df[tx_df["status"].str.lower() == status_filter.strip().lower()].copy()
+    if payment_type_filter and payment_type_filter.strip().lower() != "all" and not tx_df.empty:
+        tx_df = tx_df[tx_df["payment_type"].str.lower() == payment_type_filter.strip().lower()].copy()
+    if category_filter and category_filter.strip().lower() != "all" and not tk_df.empty:
+        tk_df = tk_df[tk_df["ticket_category"].str.lower() == category_filter.strip().lower()].copy()
+
+    tx_report["filtered_rows"] = int(len(tx_df))
+    tk_report["filtered_rows"] = int(len(tk_df))
     profit_forecast = build_profit_target_forecast(tx_df)
 
     total_volume_egp = float(tx_df["amount_egp"].sum()) if not tx_df.empty else 0.0

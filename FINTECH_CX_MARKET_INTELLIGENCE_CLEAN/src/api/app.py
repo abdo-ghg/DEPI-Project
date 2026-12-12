@@ -15,6 +15,9 @@ from sqlalchemy.orm import Session
 from src.agents.gemini_provider import GeminiProvider
 from src.agents.orchestrator import analyze_ticket
 from src.analytics.preprocessing import (
+    DEMO_CATEGORY_MAP,
+    DEMO_CITY_MAP,
+    DEMO_PAYMENT_TYPE_MAP,
     build_intelligence_payload,
     generate_installment_schedule,
     preprocess_installment_plans,
@@ -126,7 +129,7 @@ class LoginRequest(BaseModel):
 def auth_login(req: LoginRequest):
     """Authenticate demo staff/client credentials and return server-scoped Bearer token."""
     user_key = req.email.strip().lower()
-    if user_key in ("staff", "staff@sanad.demo", "hana@nuqta.demo") or (req.role == "staff" and req.password == "admin"):
+    if user_key in ("staff", "staff@finpulse.demo", "staff@sanad.demo", "hana@nuqta.demo") or (req.role == "staff" and req.password == "admin"):
         if req.password != "admin":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -141,7 +144,7 @@ def auth_login(req: LoginRequest):
                 "tenant_id": "TEN-DEMO-01",
             },
         }
-    if user_key in ("client", "client@sanad.demo", "aya@nuqta.demo") or (req.role == "client" and req.password == "123"):
+    if user_key in ("client", "client@finpulse.demo", "client@sanad.demo", "aya@nuqta.demo") or (req.role == "client" and req.password == "123"):
         if req.password != "123":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -302,6 +305,20 @@ def list_documents(
 
 
 # Contract 3: Read-Only Transaction Lookup (Externalized Auth & Ownership Check)
+_FALLBACK_PAYMENT_METHODS = ["instapay", "credit_card", "fawry_cash", "debit_card", "bank_transfer"]
+
+
+def _tx_enrichment(tx_id: str, customer_id: str, idx: int = 0) -> dict[str, str]:
+    method = DEMO_PAYMENT_TYPE_MAP.get(tx_id, _FALLBACK_PAYMENT_METHODS[idx % len(_FALLBACK_PAYMENT_METHODS)])
+    category = DEMO_CATEGORY_MAP.get(tx_id, "installment_standard")
+    city = DEMO_CITY_MAP.get(customer_id, ("Cairo", 30.0444, 31.2357))[0]
+    return {
+        "payment_type": method,
+        "product_category": category,
+        "customer_city": city,
+    }
+
+
 @app.get("/api/transactions/{transaction_id}")
 def get_transaction(
     transaction_id: str,
@@ -312,6 +329,7 @@ def get_transaction(
     if not tx:
         return {"record_found": False, "transaction_id": transaction_id}
     verify_transaction_ownership(auth, tx.tenant_id, tx.customer_id)
+    enr = _tx_enrichment(tx.transaction_id, tx.customer_id)
     return {
         "record_found": True,
         "tenant_id": tx.tenant_id,
@@ -322,6 +340,7 @@ def get_transaction(
         "transaction_date": tx.transaction_date,
         "installment_number": tx.installment_number,
         "total_installments": tx.total_installments,
+        **enr,
     }
 
 
@@ -552,6 +571,9 @@ def get_dashboard_metrics(
 
 @app.get("/api/analytics/intelligence")
 def get_intelligence_analytics(
+    status: str | None = None,
+    payment_type: str | None = None,
+    category: str | None = None,
     auth: AuthContext = Depends(resolve_auth_context),
     db: Session = Depends(get_db),
 ):
@@ -598,7 +620,14 @@ def get_intelligence_analytics(
         for m in db.query(MarketData).filter(MarketData.tenant_id == auth.tenant_id).all()
     ]
 
-    payload = build_intelligence_payload(tx_rows, tk_rows, mkt_rows)
+    payload = build_intelligence_payload(
+        tx_rows,
+        tk_rows,
+        mkt_rows,
+        status_filter=status,
+        payment_type_filter=payment_type,
+        category_filter=category,
+    )
     payload["tenant_id"] = auth.tenant_id
     return payload
 
@@ -905,8 +934,9 @@ def list_transactions(
                 "transaction_date": t.transaction_date,
                 "installment_number": t.installment_number,
                 "total_installments": t.total_installments,
+                **_tx_enrichment(t.transaction_id, t.customer_id, i),
             }
-            for t in rows
+            for i, t in enumerate(rows)
         ],
     }
 

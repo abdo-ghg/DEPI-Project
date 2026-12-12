@@ -41,6 +41,9 @@ const DONUT = ["#8966BD", "#FFBC1A", "#FF562B", "#2C2C2C", "#B9B3A2"];
 export default function AnalyticsPage() {
   const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("financial");
   const [filters, setFilters] = useState({ status: "all", payment_type: "all", category: "all" });
+  const [ratingFilter, setRatingFilter] = useState<string>("all");
+  const [planStatusFilter, setPlanStatusFilter] = useState<string>("all");
+  const hasActiveFilters = filters.status !== "all" || filters.payment_type !== "all" || filters.category !== "all";
 
   const fin = useResource(() => api.analytics(filters), normalizeFinancial, demoFinancial, [filters]);
   const fb = useResource(() => api.feedbackAnalytics(), normalizeFeedbackAnalytics, demoFeedback);
@@ -130,10 +133,19 @@ export default function AnalyticsPage() {
                 </select>
               </label>
             ))}
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={() => setFilters({ status: "all", payment_type: "all", category: "all" })}
+                className="btn-quiet py-1.5 text-[11.5px]"
+              >
+                إعادة ضبط الفلاتر
+              </button>
+            ) : null}
             <p className="ms-1 pb-1.5 text-[10.5px] leading-[14px] text-mist">
-              Sent as query parameters to
-              <span className="font-mono"> /api/analytics/intelligence</span>. The demo payload does not
-              vary with them.
+              {fin.source === "loading"
+                ? "جاري إعادة حساب المؤشرات..."
+                : "تُرسل الفلاتر مباشرة إلى الخادم لإعادة حساب المؤشرات والرسوم البيانية لحظيًا."}
             </p>
           </div>
 
@@ -297,7 +309,24 @@ export default function AnalyticsPage() {
             </Section>
           </div>
 
-          <Section className="mt-8" eyebrow="Reviews" title={`${fb.data.reviews.length} written in the last 30 days`}>
+          <Section className="mt-8" eyebrow="Reviews" title={`${fb.data.reviews.filter((r) => ratingFilter === "all" || String(r.rating) === ratingFilter).length} written in the last 30 days`}>
+            <div className="mt-3 flex items-center gap-3">
+              <label className="text-[11px] text-mist">
+                تصفية حسب التقييم:
+                <select
+                  value={ratingFilter}
+                  onChange={(e) => setRatingFilter(e.target.value)}
+                  className="ms-2 border border-line bg-cream px-2 py-1 text-[12px] text-ink outline-none"
+                >
+                  <option value="all">الكل</option>
+                  {["5", "4", "3", "2", "1"].map((star) => (
+                    <option key={star} value={star}>
+                      {star} نجوم
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <table className="mt-4 w-full border-collapse text-start">
               <thead>
                 <tr className="border-b border-line">
@@ -309,7 +338,9 @@ export default function AnalyticsPage() {
                 </tr>
               </thead>
               <tbody>
-                {fb.data.reviews.map((r) => (
+                {fb.data.reviews
+                  .filter((r) => ratingFilter === "all" || String(r.rating) === ratingFilter)
+                  .map((r) => (
                   <tr key={r.id} className="border-b border-hair">
                     <td className="py-2.5 text-[12.5px] font-medium">{r.customer}</td>
                     <td className="num py-2.5 text-[12px]">{Number.isFinite(r.rating) ? r.rating : "–"}</td>
@@ -327,7 +358,24 @@ export default function AnalyticsPage() {
       {tab === "plans" ? (
         <div className="pt-6">
           <ApiNotice source={plans.source} error={plans.error} onRetry={plans.reload} />
-          <Section top={false} eyebrow="Tenant plans" title={`${plans.data.length} plans on file`}>
+          <Section top={false} eyebrow="Tenant plans" title={`${plans.data.filter((p) => planStatusFilter === "all" || p.status.toLowerCase() === planStatusFilter).length} plans on file`}>
+            <div className="mt-3 flex items-center gap-3">
+              <label className="text-[11px] text-mist">
+                حالة الخطة:
+                <select
+                  value={planStatusFilter}
+                  onChange={(e) => setPlanStatusFilter(e.target.value)}
+                  className="ms-2 border border-line bg-cream px-2 py-1 text-[12px] text-ink outline-none"
+                >
+                  <option value="all">الكل</option>
+                  {Array.from(new Set(plans.data.map((p) => p.status.toLowerCase()))).map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <table className="mt-4 w-full border-collapse text-start">
               <thead>
                 <tr className="border-b border-line">
@@ -339,7 +387,9 @@ export default function AnalyticsPage() {
                 </tr>
               </thead>
               <tbody>
-                {plans.data.map((p) => (
+                {plans.data
+                  .filter((p) => planStatusFilter === "all" || p.status.toLowerCase() === planStatusFilter)
+                  .map((p) => (
                   <tr key={p.id} className="border-b border-hair">
                     <td className="py-2.5 text-[12.5px] font-medium">{p.id}</td>
                     <td className="py-2.5 text-[11.5px] text-ash">{p.merchant || "–"}</td>

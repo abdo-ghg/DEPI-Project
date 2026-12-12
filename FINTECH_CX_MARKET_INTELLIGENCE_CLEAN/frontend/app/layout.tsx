@@ -3,7 +3,7 @@ import { PreferencesProvider } from "@/lib/preferences";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "سند · منصة خدمة العملاء والذكاء المالي",
+  title: "FinPulse · منصة خدمة العملاء والذكاء المالي",
   description:
     "منصة دعم العملاء الذكية، مراجعة الموظفين، وتحليلات الأقساط والأرباح.",
 };

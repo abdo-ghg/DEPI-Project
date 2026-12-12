@@ -116,9 +116,11 @@ def _extract_calc_params(message: str) -> dict[str, Any] | None:
     low = message.lower()
     if any(k in low for k in ["penalty", "early repayment", "غرامة", "سداد مبكر"]):
         return {"calculation_type": "early_repayment_penalty"}
+    if any(k in low for k in ["compound", "الفائدة المركبة", "فائدة مركبة"]):
+        return {"calculation_type": "compound_interest"}
 
-    # e.g., "total of 6 installments if each installment is 1,250 EGP" or "Calculate 6 x 1250 EGP"
-    m_mul = re.search(r"(\d+)\s*(?:x|×)\s*([\d,]+(?:\.\d+)?)", low)
+    # e.g., "total of 6 installments if each installment is 1,250 EGP" or "Calculate 6 x 1250 EGP" or "احسب 6 أقساط × 1250"
+    m_mul = re.search(r"(\d+)\s*(?:أقساط|اقساط|installments?)?\s*(?:x|×|\*)\s*([\d,]+(?:\.\d+)?)", low)
     if m_mul:
         return {
             "calculation_type": "installment_multiplication",
@@ -132,6 +134,23 @@ def _extract_calc_params(message: str) -> dict[str, Any] | None:
             "count": int(m_inst.group(1)),
             "installment_amount": m_inst.group(2).replace(",", ""),
         }
+
+    # Simple flat-rate extraction when principal, rate%, and months are present
+    if any(k in low for k in ["simple", "flat", "بسيطة", "ثابتة", "فائدة", "تقسيط", "قسط"]):
+        m_rate = re.search(r"(\d+(?:\.\d+)?)\s*%", low)
+        m_months = re.search(r"(\d+)\s*(?:months?|شهر|شهور|أشهر)", low)
+        nums = [n.replace(",", "") for n in re.findall(r"[\d,]+(?:\.\d+)?", low)]
+        if m_rate and m_months and nums:
+            rate_str = m_rate.group(1)
+            months_str = m_months.group(1)
+            principal_candidates = [n for n in nums if n not in (rate_str, months_str)]
+            if principal_candidates:
+                return {
+                    "calculation_type": "simple_flat_rate",
+                    "principal_egp": principal_candidates[0],
+                    "annual_rate_percent": rate_str,
+                    "months": int(months_str),
+                }
     return None
 
 
@@ -287,6 +306,26 @@ def analyze_ticket(
                 escalated = True
                 escalation_reason = calc_result.get("message")
                 flags.append(calc_result.get("error_code", "CALC_UNSUPPORTED"))
+        else:
+            verified_facts.append(
+                {
+                    "fact_type": "calculation",
+                    "statement": (
+                        "لحساب الفائدة البسيطة الثابتة (Simple Flat Rate)، يرجى تزويدي بثلاث قيم: "
+                        "المبلغ الأساسي (بالجنيه)، نسبة الفائدة السنوية (%)، وعدد الشهور — "
+                        "مثال: (احسب 10000 جنيه بفائدة بسيطة 18% لمدة 12 شهر). يمكنك أيضًا استخدام صفحة حاسبة الأقساط التفاعلية."
+                        if lang == "ar"
+                        else "To calculate Simple Flat Rate interest, please provide: principal (EGP), annual rate (%), and months — e.g. 'Calculate 10000 EGP at 18% for 12 months', or use the interactive Installments Calculator."
+                    ),
+                    "provenance": {
+                        "source_id": "deterministic_calculator",
+                        "section_ref": "simple_flat_rate_inputs_required",
+                        "captured_at": None,
+                        "source_url": None,
+                        "is_live_data": True,
+                    },
+                }
+            )
 
     # 3d. Market Data Read Tool
     if category == "market_inquiry":

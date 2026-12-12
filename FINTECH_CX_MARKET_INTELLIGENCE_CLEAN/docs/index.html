@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سند · منصة خدمة العملاء والذكاء المالي — Live Demo</title>
+  <title>FinPulse · منصة خدمة العملاء والذكاء المالي — Live Demo</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -63,7 +63,7 @@
 <div class="container">
   <div class="header">
     <div>
-      <h1 id="hdrTitle">🏦 سند · منصة خدمة العملاء والذكاء المالي</h1>
+      <h1 id="hdrTitle">🏦 FinPulse · منصة خدمة العملاء والذكاء المالي</h1>
       <p id="hdrSub">نسخة العرض التفاعلية • تدعم الربط المباشر مع Gemini API وحاسبة الأقساط ولوحة الأرباح</p>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -204,7 +204,7 @@ function toggleLang() {
   document.documentElement.lang = currentLang;
   document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
   document.getElementById("langBtn").textContent = currentLang === "ar" ? "🌐 EN" : "🌐 عربي";
-  document.getElementById("hdrTitle").textContent = currentLang === "ar" ? "🏦 سند · منصة خدمة العملاء والذكاء المالي" : "🏦 Sanad · FinTech CX & Intelligence";
+  document.getElementById("hdrTitle").textContent = currentLang === "ar" ? "🏦 FinPulse · منصة خدمة العملاء والذكاء المالي" : "🏦 FinPulse · FinTech CX & Intelligence";
   document.getElementById("hdrSub").textContent = currentLang === "ar" ? "نسخة العرض التفاعلية • تدعم الربط المباشر مع Gemini API وحاسبة الأقساط" : "Interactive Demo • Live Gemini API support, Installment Calculator & Analytics";
 }
 function toggleTheme() {
@@ -304,7 +304,7 @@ async function sendChat(preset) {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": gKey },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `أنت مساعد دعم عملاء شركة FinTech اسمك سند. أجب بلغة العميل واعتمد فقط على سياسات الشركة التالية:\n${COMPANY_POLICY_CONTEXT}\nرسالة العميل: ${text}` }] }],
+          contents: [{ parts: [{ text: `أنت مساعد دعم عملاء شركة FinTech اسمك FinPulse. أجب بلغة العميل واعتمد فقط على سياسات الشركة التالية:\n${COMPANY_POLICY_CONTEXT}\nرسالة العميل: ${text}` }] }],
           generationConfig: { temperature: 0.2, maxOutputTokens: 350 }
         })
       });

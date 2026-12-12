@@ -85,7 +85,7 @@ export default function LoginPage() {
       <div className="relative flex flex-1 flex-col px-14 py-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
-            <span className="text-[26px] font-semibold leading-none tracking-[-0.04em]">{isAr ? "سند" : "Sanad"}</span>
+            <span className="text-[26px] font-semibold leading-none tracking-[-0.04em]">FinPulse</span>
             <span className="ms-2 mt-[3px] text-[10px] font-medium uppercase tracking-[0.16em] text-mist">FinTech CX</span>
           </div>
           <div className="flex items-center gap-2">

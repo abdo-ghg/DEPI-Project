@@ -1,4 +1,4 @@
-"""Unified launcher for Sanad FinTech CX & Financial Intelligence Platform (FastAPI + Next.js)."""
+"""Unified launcher for FinPulse FinTech CX & Financial Intelligence Platform (FastAPI + Next.js)."""
 
 import os
 from pathlib import Path

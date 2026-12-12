@@ -159,6 +159,8 @@ const statusTone: Record<string, { tone: keyof typeof tones; dot: string }> = {
   ACTIVE: { tone: "purple", dot: "bg-purple" },
   LATE: { tone: "flame", dot: "bg-flame" },
   SETTLED: { tone: "quiet", dot: "bg-mist" },
+  SUCCESSFUL: { tone: "purple", dot: "bg-purple" },
+  FAILED: { tone: "flame", dot: "bg-flame" },
   PENDING_TX: { tone: "yellow", dot: "bg-yellow" },
   indexed: { tone: "purple", dot: "bg-purple" },
   queued: { tone: "yellow", dot: "bg-yellow" },
@@ -166,6 +168,8 @@ const statusTone: Record<string, { tone: keyof typeof tones; dot: string }> = {
 
 const STATUS_AR: Record<string, string> = {
   PENDING: "قيد الانتظار",
+  SUCCESSFUL: "ناجحة",
+  FAILED: "فاشلة",
   APPROVED: "تمت الموافقة",
   AUTO_APPROVED: "رد تلقائي",
   ESCALATED_TO_SPECIALIST: "مصعّدة للمختص",

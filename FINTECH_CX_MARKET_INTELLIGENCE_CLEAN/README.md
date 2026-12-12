@@ -1,4 +1,4 @@
-# 🏦 سند (Sanad) · FinTech CX & Financial Intelligence Platform
+# 🏦 FinPulse · FinTech CX & Financial Intelligence Platform
 
 منصة متكاملة لخدمة العملاء الذكية، استرجاع السياسات المؤسسية (**ChromaDB Hybrid RAG**)، حساب الأقساط ومواعيد السداد بدقة مالية (**Python Decimal**)، وتحليلات الأرباح والتنبؤ بتحقيق التارجت (**Pandas + NumPy**)، بواجهة **Next.js 14** ثنائية اللغة (**عربي / إنجليزي**) تدعم **الوضع الليلي والنهاري**.
 

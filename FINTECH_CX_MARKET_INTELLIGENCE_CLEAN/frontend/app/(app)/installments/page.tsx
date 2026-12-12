@@ -117,7 +117,7 @@ export default function InstallmentsPage() {
                     <div className="min-w-0">
                       <p className="truncate text-[14.5px] font-medium leading-5">{p.label}</p>
                       <p className="mt-0.5 text-[11px] text-mist">
-                        {p.id} · {p.merchant || "سند"} · {Number.isFinite(p.months) ? `${p.months} شهرًا` : "–"}
+                        {p.id} · {p.merchant || "FinPulse"} · {Number.isFinite(p.months) ? `${p.months} شهرًا` : "–"}
                       </p>
                     </div>
                     <div className="text-end">

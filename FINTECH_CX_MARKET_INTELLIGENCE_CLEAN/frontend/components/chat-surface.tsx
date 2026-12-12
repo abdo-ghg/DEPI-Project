@@ -216,7 +216,7 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
               {active ? <span className="text-[10.5px] text-mist">#{active.id}</span> : null}
             </div>
             <p className="mt-0.5 text-[11px] text-mist">
-              {variant === "staff" ? "عرض الموظف · نفس المحادثة التي يراها العميل" : "سند للتمويل · خدمة العملاء"}
+              {variant === "staff" ? "عرض الموظف · نفس المحادثة التي يراها العميل" : "FinPulse للتمويل · خدمة العملاء"}
             </p>
           </div>
           <div className="ms-auto flex items-center gap-2">
@@ -276,11 +276,11 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
               return (
                 <div key={msg.id} className="flex gap-3">
                   <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-purple text-[10px] font-medium text-cream">
-                    S
+                    FP
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10.5px] text-mist">{isAr ? "سند" : "Sanad"} · {msg.at}</span>
+                      <span className="text-[10.5px] text-mist">FinPulse · {msg.at}</span>
                       {statePill(msg.state, lang)}
                     </div>
                     <div className="mt-1.5 border-s-2 border-purple/45 ps-3.5">

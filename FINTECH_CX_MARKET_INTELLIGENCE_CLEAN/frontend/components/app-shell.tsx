@@ -126,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-cream lg:min-w-[1280px]">
       <aside className="sticky top-0 flex h-screen w-[256px] shrink-0 flex-col border-e border-hair bg-cream">
         <div className="flex h-[78px] items-center px-7">
-          <span className="text-[26px] font-semibold leading-none tracking-[-0.04em]">{isAr ? "سند" : "Sanad"}</span>
+          <span className="text-[26px] font-semibold leading-none tracking-[-0.04em]">FinPulse</span>
           <span className="ms-2 mt-[3px] text-[10px] font-medium uppercase tracking-[0.16em] text-mist">
             {isStaff ? (isAr ? "موظف" : "staff") : (isAr ? "عميل" : "client")}
           </span>
