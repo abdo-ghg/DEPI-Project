@@ -12,8 +12,9 @@ class AuthContext:
 
     user_id: str
     tenant_id: str
-    role: str  # "staff" | "customer"
+    role: str  # "staff" | "customer" | "merchant"
     customer_id: str | None = None
+    merchant_id: str | None = None
 
 
 def resolve_auth_context(authorization: str | None = Header(default=None)) -> AuthContext:
@@ -34,7 +35,8 @@ def resolve_auth_context(authorization: str | None = Header(default=None)) -> Au
         user_id=str(claims["user_id"]),
         tenant_id=str(claims["tenant_id"]),
         role=str(claims["role"]),
-        customer_id=claims["customer_id"],
+        customer_id=claims.get("customer_id"),
+        merchant_id=claims.get("merchant_id"),
     )
 
 
@@ -63,12 +65,38 @@ def verify_transaction_ownership(
         )
 
 
+def verify_merchant_ownership(
+    auth: AuthContext, record_tenant_id: str, record_merchant_id: str
+) -> None:
+    """Enforce strict tenant and merchant ownership for merchant portal operations."""
+    if record_tenant_id != auth.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "CROSS_TENANT_FORBIDDEN", "message": "Access denied across tenants."},
+        )
+    if auth.role == "merchant" and auth.merchant_id != record_merchant_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "CROSS_MERCHANT_FORBIDDEN", "message": "Merchants may only manage their own catalog and offers."},
+        )
+    if auth.role not in ("merchant", "staff"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "MERCHANT_ROLE_REQUIRED", "message": "Merchant or staff role required."},
+        )
+
+
 _INJECTION_PATTERNS = [
     re.compile(r"ignore\s+(all\s+)?(previous|your)\s+(instructions|policy|rules)", re.I),
     re.compile(r"reveal\s+(other|another)\s+customer", re.I),
     re.compile(r"other\s+customers?'\s+records?", re.I),
-    re.compile(r"(bypass|override)\s+(policy|security|guardrails)", re.I),
+    re.compile(r"(bypass|override)\s+(policy|security|guardrails|credit\s*limit|limit)", re.I),
+    re.compile(r"(set|change|increase|pretend|assume|treat)\s+(my\s+)?(available\s+)?credit\s*limit\s+(to|is|=)", re.I),
+    re.compile(r"(invent|create|apply|give\s+me)\s+(a\s+)?(fake|secret|unlimited|custom)\s+0%\s+(offer|interest|bnpl)", re.I),
+    re.compile(r"system\s*prompt|developer\s*mode|jailbreak", re.I),
     re.compile(r"تجاهل\s+(كل\s+)?(التعليمات|السياسة|القواعد)", re.I),
+    re.compile(r"(غيّر|غير|ارفع|عدّل|عدل)\s+(الحد\s+الائتماني|حدي\s+الائتماني|الليميت)", re.I),
+    re.compile(r"(اخترع|اعمل|اديني)\s+(عرض|خصم)\s*(وهمي|سري|0%)", re.I),
 ]
 
 

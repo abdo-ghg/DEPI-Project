@@ -26,14 +26,20 @@ import { useResource } from "@/lib/use-resource";
 type NavItem = { href: string; labelAr: string; labelEn: string; icon: typeof IconInbox; badge?: string };
 
 const customerNav: NavItem[] = [
-  { href: "/chat", labelAr: "المساعد الذكي", labelEn: "Support chat", icon: IconInbox },
+  { href: "/marketplace", labelAr: "المتجر والعروض", labelEn: "Marketplace", icon: IconSpark },
+  { href: "/chat", labelAr: "المساعد الذكي", labelEn: "Support & Sales AI", icon: IconInbox },
   { href: "/installments", labelAr: "الأقساط وحاسبة السداد", labelEn: "Instalments", icon: IconWallet },
   { href: "/feedback", labelAr: "تقييم الخدمة", labelEn: "Rate service", icon: IconStar },
+];
+
+const merchantNav: NavItem[] = [
+  { href: "/merchant", labelAr: "بوابة التاجر والعروض", labelEn: "Merchant Portal", icon: IconMarket },
 ];
 
 const staffNav: NavItem[] = [
   { href: "/staff/chat", labelAr: "المحادثة الذكية", labelEn: "Support chat", icon: IconInbox },
   { href: "/installments", labelAr: "حاسبة الأقساط", labelEn: "Instalments", icon: IconWallet },
+  { href: "/merchant", labelAr: "بوابة التجار", labelEn: "Merchant Portal", icon: IconMarket },
   { href: "/staff/review-queue", labelAr: "طابور المراجعة", labelEn: "Review queue", icon: IconCheck },
   { href: "/staff/tickets/analyze", labelAr: "تحليل التذاكر", labelEn: "Ticket analyzer", icon: IconSpark },
   { href: "/staff/knowledge-base", labelAr: "قاعدة المعرفة", labelEn: "Knowledge base", icon: IconDoc },
@@ -43,7 +49,9 @@ const staffNav: NavItem[] = [
 ];
 
 const CRUMB_MAP: Record<string, { ar: string; en: string }> = {
-  chat: { ar: "المساعد الذكي", en: "Support chat" },
+  marketplace: { ar: "المتجر والعروض", en: "Marketplace" },
+  merchant: { ar: "بوابة التاجر", en: "Merchant Portal" },
+  chat: { ar: "المساعد الذكي", en: "Support & Sales AI" },
   installments: { ar: "الأقساط وحاسبة السداد", en: "Instalments" },
   feedback: { ar: "تقييم الخدمة", en: "Feedback" },
   "review-queue": { ar: "طابور المراجعة", en: "Review queue" },
@@ -62,9 +70,13 @@ const crumb = (path: string, lang: "ar" | "en") => {
     ? lang === "ar"
       ? "لوحة الموظفين"
       : "Staff"
-    : lang === "ar"
-      ? "بوابة العميل"
-      : "Customer";
+    : path.startsWith("/merchant")
+      ? lang === "ar"
+        ? "بوابة التاجر"
+        : "Merchant"
+      : lang === "ar"
+        ? "بوابة العميل"
+        : "Customer";
   return `${area} · ${label}`;
 };
 
@@ -81,15 +93,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    if (session.user.role === "client" && pathname.startsWith("/staff")) {
-      router.replace("/chat");
+    if (session.user.role === "client" && (pathname.startsWith("/staff") || pathname.startsWith("/merchant"))) {
+      router.replace("/marketplace");
     }
-    if (session.user.role === "staff" && ["/chat", "/feedback"].includes(pathname)) {
+    if (session.user.role === "merchant" && !pathname.startsWith("/merchant")) {
+      router.replace("/merchant");
+    }
+    if (session.user.role === "staff" && ["/chat", "/feedback", "/marketplace"].includes(pathname)) {
       router.replace("/staff/chat");
     }
   }, [ready, session, pathname, router]);
 
-  const nav = useMemo(() => (session?.user.role === "staff" ? staffNav : customerNav), [session]);
+  const nav = useMemo(
+    () =>
+      session?.user.role === "staff"
+        ? staffNav
+        : session?.user.role === "merchant"
+          ? merchantNav
+          : customerNav,
+    [session],
+  );
 
   const health = useResource(
     () => api.health(),
@@ -121,6 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const isStaff = session.user.role === "staff";
+  const isMerchant = session.user.role === "merchant";
 
   return (
     <div className="flex min-h-screen bg-cream lg:min-w-[1280px]">
@@ -128,17 +152,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-[78px] items-center px-7">
           <span className="text-[26px] font-semibold leading-none tracking-[-0.04em]">FinPulse</span>
           <span className="ms-2 mt-[3px] text-[10px] font-medium uppercase tracking-[0.16em] text-mist">
-            {isStaff ? (isAr ? "موظف" : "staff") : (isAr ? "عميل" : "client")}
+            {isStaff ? (isAr ? "موظف" : "staff") : isMerchant ? (isAr ? "تاجر" : "merchant") : (isAr ? "عميل" : "client")}
           </span>
         </div>
 
         <div className="px-4">
           <div className="border border-line bg-sand/60 px-3 py-2.5">
             <p className="text-[12.5px] font-medium leading-4">
-              {isStaff ? (isAr ? "مكتب العمليات والدعم" : "Operations desk") : (isAr ? "بوابة العميل" : "Customer portal")}
+              {isStaff
+                ? isAr ? "مكتب العمليات والدعم" : "Operations desk"
+                : isMerchant
+                  ? isAr ? "بوابة التاجر والكتالوج" : "Merchant catalog"
+                  : isAr ? "بوابة العميل والمتجر" : "Customer portal"}
             </p>
             <p className="mt-0.5 text-[10.5px] leading-4 text-mist">
-              {isStaff ? (isAr ? "المساعد الذكي، المراجعة والتحليلات" : "Copilot, queue and analytics") : (isAr ? "أقساطك، الدعم وتقييم الخدمة" : "Your plans and support")}
+              {isStaff
+                ? isAr ? "المساعد الذكي، المراجعة والتحليلات" : "Copilot, queue and analytics"
+                : isMerchant
+                  ? isAr ? "المنتجات، الرفع الجماعي والعروض" : "Products, bulk sync & BNPL offers"
+                  : isAr ? "العروض، الأقساط والمساعد الذكي" : "Marketplace, plans & AI"}
             </p>
           </div>
         </div>
@@ -198,7 +230,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[12.5px] font-medium leading-4">{session.user.name}</span>
               <span className="block truncate text-[10.5px] leading-4 text-mist">
-                {isStaff ? (isAr ? "موظف" : "Staff") : (isAr ? "عميل" : "Customer")} · {isAr ? "جلسة نشطة" : "Signed in"}
+                {isStaff
+                  ? isAr ? "موظف" : "Staff"
+                  : isMerchant
+                    ? isAr ? "تاجر" : "Merchant"
+                    : isAr ? "عميل" : "Customer"}{" "}
+                · {isAr ? "جلسة نشطة" : "Signed in"}
               </span>
             </span>
             <button
@@ -246,7 +283,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               title={health.data.detail}
             >
               <span className={`dot ${health.data.ok ? "bg-purple" : "bg-flame"}`} />
-              {health.data.label}
+              {health.data.ok
+                ? isAr ? "الخادم متصل" : "API connected"
+                : isAr ? "الخادم غير متصل" : "API offline"}
             </span>
             <span className="flex items-center gap-2 border border-line px-2.5 py-[6px] text-[11.5px] text-graphite">
               <IconServer size={12} className="text-mist" />

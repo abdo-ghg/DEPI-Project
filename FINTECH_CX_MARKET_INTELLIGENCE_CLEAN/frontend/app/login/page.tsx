@@ -39,7 +39,8 @@ export default function LoginPage() {
     { mode: "غير متصل", model: "" },
   );
 
-  const go = (nextRole: Role) => router.replace(nextRole === "staff" ? "/staff/analytics" : "/chat");
+  const go = (nextRole: Role) =>
+    router.replace(nextRole === "staff" ? "/staff/analytics" : nextRole === "merchant" ? "/merchant" : "/marketplace");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,7 +49,8 @@ export default function LoginPage() {
     try {
       const raw = await api.login({ email, password, role });
       const userRaw = pick(raw, ["user", "profile", "account"]);
-      const serverRole = str(userRaw, ["role"], role) === "staff" ? "staff" : "client";
+      const rawRole = str(userRaw, ["role"], role);
+      const serverRole: Role = rawRole === "staff" ? "staff" : rawRole === "merchant" ? "merchant" : "client";
       const token = str(raw, ["token", "access_token"], "");
       setSession({
         token: token || undefined,
@@ -56,6 +58,7 @@ export default function LoginPage() {
           name: str(userRaw, ["name", "full_name", "email"], email || "مستخدم مسجل"),
           email,
           role: serverRole,
+          merchantId: str(userRaw, ["merchant_id"], "") || undefined,
         },
         demo: false,
       });
@@ -71,9 +74,15 @@ export default function LoginPage() {
     setSession({
       token: "demo-session",
       user: {
-        name: role === "staff" ? "فريق الدعم والإدارة" : "عميل المنصة",
-        email: email || (role === "staff" ? "staff" : "client"),
+        name:
+          role === "staff"
+            ? "فريق الدعم والإدارة"
+            : role === "merchant"
+              ? "CairoTech Electronics"
+              : "عميل المنصة",
+        email: email || (role === "staff" ? "staff" : role === "merchant" ? "merchant" : "client"),
         role,
+        merchantId: role === "merchant" ? "MER-TECH-01" : undefined,
       },
       demo: true,
     });
@@ -144,16 +153,16 @@ export default function LoginPage() {
 
         <form onSubmit={submit} className="mt-7 space-y-4">
           <div className="inline-flex w-full border border-line bg-cream">
-            {(["client", "staff"] as Role[]).map((r) => (
+            {(["client", "merchant", "staff"] as Role[]).map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setRole(r)}
-                className={`flex-1 px-3 py-2 text-[12px] transition-colors ${
+                className={`flex-1 px-2 py-2 text-[11.5px] transition-colors ${
                   role === r ? "bg-ink text-cream" : "text-ash hover:text-ink"
                 }`}
               >
-                {r === "client" ? "عميل (Client)" : "موظف (Staff)"}
+                {r === "client" ? (isAr ? "عميل (Client)" : "Client") : r === "merchant" ? (isAr ? "تاجر (Merchant)" : "Merchant") : (isAr ? "موظف (Staff)" : "Staff")}
               </button>
             ))}
           </div>
@@ -164,7 +173,7 @@ export default function LoginPage() {
               type="text"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={role === "staff" ? "staff" : "client"}
+              placeholder={role === "staff" ? "staff" : role === "merchant" ? "merchant" : "client"}
               className="mt-1.5 w-full border border-line bg-cream px-3 py-2 text-[13px] outline-none focus:border-ink/40"
               autoComplete="username"
             />
@@ -176,7 +185,7 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={role === "staff" ? "admin" : "123"}
+              placeholder={role === "staff" ? "admin" : role === "merchant" ? "merchant123" : "123"}
               className="mt-1.5 w-full border border-line bg-cream px-3 py-2 text-[13px] outline-none focus:border-ink/40"
               autoComplete="current-password"
             />
@@ -204,7 +213,7 @@ export default function LoginPage() {
           الدخول ببيانات العرض التجريبية (Offline Demo)
         </button>
         <p className="mt-2 text-[11px] leading-[16px] text-mist">
-          بيانات الخادم الحي: العميل <code className="font-mono">client / 123</code> — الموظف <code className="font-mono">staff / admin</code>
+          بيانات الخادم الحي: العميل <code className="font-mono">client / 123</code> — التاجر <code className="font-mono">merchant / merchant123</code> — الموظف <code className="font-mono">staff / admin</code>
         </p>
 
         <div className="mt-auto space-y-2.5 border-t border-biscuit pt-5">

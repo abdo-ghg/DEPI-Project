@@ -23,6 +23,7 @@ from src.analytics.preprocessing import (
     preprocess_installment_plans,
 )
 from src.config import DATA_DIR, KB_DIR, PROJECT_ROOT
+from src.api.marketplace import router as marketplace_router
 from src.db.models import (
     AIResponse,
     AuditLog,
@@ -31,11 +32,12 @@ from src.db.models import (
     CustomerFeedback,
     KnowledgeDocument,
     MarketData,
+    Product,
     Ticket,
     Transaction,
 )
 from src.db.session import SessionLocal, get_db, init_db, seed_demo_data
-from src.rag.indexer import rag_store
+from src.rag.indexer import product_rag_store, rag_store
 from src.security.auth import AuthContext, resolve_auth_context, verify_transaction_ownership
 
 
@@ -95,6 +97,7 @@ def bootstrap_db() -> None:
     try:
         seed_demo_data(db)
         _reload_rag_from_db(db)
+        product_rag_store.sync_from_db(db.query(Product).all())
     finally:
         db.close()
 
@@ -117,6 +120,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(marketplace_router)
 
 
 class LoginRequest(BaseModel):
@@ -142,6 +146,22 @@ def auth_login(req: LoginRequest):
                 "email": req.email or "staff",
                 "role": "staff",
                 "tenant_id": "TEN-DEMO-01",
+            },
+        }
+    if user_key in ("merchant", "merchant@finpulse.demo", "cairotech@finpulse.demo") or (req.role == "merchant" and req.password == "merchant123"):
+        if req.password != "merchant123":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "INVALID_CREDENTIALS", "message": "بيانات الدخول غير صحيحة."},
+            )
+        return {
+            "token": "token-merchant-001-ten-demo-01",
+            "user": {
+                "name": "CairoTech Electronics",
+                "email": req.email or "merchant",
+                "role": "merchant",
+                "tenant_id": "TEN-DEMO-01",
+                "merchant_id": "MER-TECH-01",
             },
         }
     if user_key in ("client", "client@finpulse.demo", "client@sanad.demo", "aya@nuqta.demo") or (req.role == "client" and req.password == "123"):
@@ -174,6 +194,7 @@ def auth_logout():
 class TicketCreateRequest(BaseModel):
     customer_message: str
     transaction_id_hint: str | None = None
+    product_id: str | None = None
 
 
 class ReviewActionRequest(BaseModel):
@@ -186,6 +207,7 @@ class ChatMessageRequest(BaseModel):
     customer_message: str
     conversation_id: str | None = None
     transaction_id_hint: str | None = None
+    product_id: str | None = None
 
 
 @app.get("/health")
@@ -386,6 +408,7 @@ def submit_ticket(
         ticket_id=ticket_id,
         customer_message=req.customer_message,
         transaction_id_hint=req.transaction_id_hint,
+        product_id=req.product_id,
     )
 
     db.add(
@@ -678,7 +701,8 @@ def _customer_visible_message(resp: AIResponse | None, language: str) -> tuple[s
 
     # Auto-reply path: block_auto_reply=False means orchestrator cleared it for direct reply.
     is_auto_cat = (
-        payload.get("ticket_category") in {"greeting", "general_inquiry", "policy_question", "market_inquiry", "financial_calculation"}
+        payload.get("ticket_category")
+        in {"greeting", "general_inquiry", "policy_question", "market_inquiry", "financial_calculation", "sales_consultation"}
         and not payload.get("escalation_info", {}).get("escalated", False)
         and resp.review_status in ("AWAITING_HUMAN_REVIEW", "AUTO_APPROVED")
     )
@@ -739,6 +763,30 @@ def post_chat_message(
         db.add(conv)
         db.flush()
 
+    # Determine last active agent in this conversation for seamless multi-turn handoffs
+    last_agent: str | None = None
+    last_assistant_msg = (
+        db.query(ChatMessage)
+        .filter(
+            ChatMessage.conversation_id == conv.conversation_id,
+            ChatMessage.tenant_id == auth.tenant_id,
+            ChatMessage.sender_role == "assistant",
+        )
+        .order_by(ChatMessage.id.desc())
+        .first()
+    )
+    if last_assistant_msg and last_assistant_msg.ai_response_id:
+        prev_resp = (
+            db.query(AIResponse)
+            .filter(AIResponse.id == last_assistant_msg.ai_response_id, AIResponse.tenant_id == auth.tenant_id)
+            .first()
+        )
+        if prev_resp:
+            try:
+                last_agent = json.loads(prev_resp.payload_json).get("active_agent")
+            except Exception:
+                last_agent = None
+
     ticket_id = f"TCK-{uuid.uuid4().hex[:6].upper()}"
     response_id = f"RSP-{uuid.uuid4().hex[:8].upper()}"
 
@@ -748,6 +796,8 @@ def post_chat_message(
         ticket_id=ticket_id,
         customer_message=req.customer_message,
         transaction_id_hint=req.transaction_id_hint,
+        product_id=req.product_id,
+        last_agent=last_agent,
     )
 
     db.add(
@@ -822,6 +872,9 @@ def post_chat_message(
         "ai_provider_mode": analysis.get("ai_provider_mode"),
         "ai_fallback_reason": analysis.get("ai_fallback_reason"),
         "block_auto_reply": analysis.get("block_auto_reply", True),
+        "active_agent": analysis.get("active_agent", "support_agent"),
+        "handoff_trace": analysis.get("handoff_trace", []),
+        "product_cards": analysis.get("product_cards", []),
     }
 
 
@@ -901,8 +954,10 @@ def get_chat_conversation(
                     "ai_response_id": m.ai_response_id,
                     "status": c_status,
                     "policy_references": payload.get("policy_references", []) if c_status == "APPROVED" else payload.get("policy_references", []),
-                    "calculation_result": payload.get("calculation_result") if c_status == "APPROVED" else None,
+                    "calculation_result": payload.get("calculation_result") if c_status in ("APPROVED", "AUTO_APPROVED") else None,
                     "ai_provider_mode": payload.get("ai_provider_mode"),
+                    "active_agent": payload.get("active_agent", "support_agent"),
+                    "product_cards": payload.get("product_cards", []) if c_status in ("APPROVED", "AUTO_APPROVED") else [],
                 }
             )
     return {

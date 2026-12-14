@@ -17,7 +17,26 @@ const statePill = (state: ChatMessage["state"], lang: "ar" | "en") => {
   return null;
 };
 
-export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
+function renderFormattedText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={idx} className="font-semibold text-ink">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <span key={idx}>{part}</span>
+    ),
+  );
+}
+
+export function ChatSurface({
+  variant,
+  initialProductId,
+}: {
+  variant: "client" | "staff";
+  initialProductId?: string;
+}) {
   const { lang } = usePreferences();
   const isAr = lang === "ar";
   const resource = useResource(
@@ -37,34 +56,48 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
   const [activeId, setActiveId] = useState<string>("local-init");
   const [draft, setDraft] = useState("");
   const [txId, setTxId] = useState("");
+  const [productCtx, setProductCtx] = useState<string>(initialProductId ?? "");
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const scroller = useRef<HTMLDivElement | null>(null);
+  const autoTriggeredRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (resource.source === "api") {
       if (resource.data.length) {
-        setConvs(resource.data);
-        setActiveId((id) =>
-          resource.data.some((c) => c.id === id) ? id : resource.data[0].id,
-        );
-      } else {
+        setConvs((prev) => {
+          const prevMap = new Map(prev.map((c) => [c.id, c]));
+          const localPending = prev.filter((c) => c.id.startsWith("local-prod-") || (c.id.startsWith("local-") && c.messages.length > 0));
+          const merged = resource.data.map((c) => {
+            const existing = prevMap.get(c.id);
+            return existing && existing.messages.length > c.messages.length
+              ? { ...c, messages: existing.messages }
+              : c;
+          });
+          const mergedIds = new Set(merged.map((c) => c.id));
+          return [...localPending.filter((c) => !mergedIds.has(c.id)), ...merged];
+        });
+        setActiveId((id) => {
+          if (id.startsWith("local-prod-") || autoTriggeredRef.current) return id;
+          return resource.data.some((c) => c.id === id) ? id : resource.data[0].id;
+        });
+      } else if (!autoTriggeredRef.current) {
         setConvs([
           {
             id: "local-init",
-            title: isAr ? "محادثة جديدة" : "New conversation",
-            updatedAt: isAr ? "الآن" : "now",
+            title: "New conversation",
+            updatedAt: "now",
             status: "open",
             messages: [],
           },
         ]);
         setActiveId("local-init");
       }
-    } else if (resource.data.length) {
+    } else if (resource.data.length && !autoTriggeredRef.current) {
       setConvs(resource.data);
       setActiveId(resource.data[0].id);
     }
-  }, [resource.data, resource.source, isAr]);
+  }, [resource.data, resource.source]);
 
   const active = useMemo(
     () => convs.find((c) => c.id === activeId) ?? convs[0],
@@ -108,8 +141,9 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
     setActiveId(id);
   }
 
-  async function send(text: string) {
+  async function send(text: string, overrideProductId?: string) {
     if (!text.trim() || !active) return;
+    const pidToSend = (overrideProductId ?? productCtx).trim() || undefined;
     const message: ChatMessage = {
       id: `local-${Date.now()}`,
       role: "user",
@@ -128,6 +162,7 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
         conversation_id: active.id.startsWith("local-") || active.id.startsWith("conv-") ? undefined : active.id,
         message: message.text,
         transaction_id: message.transactionId,
+        product_id: pidToSend,
       });
       const updated = normalizeConversation(raw, active.id);
       const nextId = updated.id || active.id;
@@ -156,6 +191,52 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
       setSending(false);
     }
   }
+
+  // Auto-open a fresh Sales Agent consultation when arriving from Marketplace "Ask AI / Calculate Installment"
+  useEffect(() => {
+    if (!initialProductId || autoTriggeredRef.current === initialProductId) return;
+    autoTriggeredRef.current = initialProductId;
+    setProductCtx(initialProductId);
+    const id = `local-prod-${Date.now()}`;
+    const promptText = isAr
+      ? `احسب لي خطة التقسيط والعروض المتاحة على المنتج (${initialProductId})`
+      : `Calculate installment plans and active offers for product (${initialProductId})`;
+    const fresh: Conversation = {
+      id,
+      title: isAr ? `تقسيط ${initialProductId}` : `Installments · ${initialProductId}`,
+      updatedAt: isAr ? "الآن" : "now",
+      status: "open",
+      messages: [
+        {
+          id: `local-u-${Date.now()}`,
+          role: "user",
+          text: promptText,
+          at: isAr ? "الآن" : "now",
+        },
+      ],
+    };
+    setConvs((prev) => [fresh, ...prev]);
+    setActiveId(id);
+    setSending(true);
+    api
+      .sendMessage({ message: promptText, product_id: initialProductId })
+      .then((raw) => {
+        const updated = normalizeConversation(raw, id);
+        const nextId = updated.id || id;
+        setActiveId(nextId);
+        setConvs((prev) =>
+          prev.map((c) =>
+            c.id === id
+              ? { ...c, id: nextId, messages: [...c.messages, ...updated.messages.filter((m) => m.role !== "user")] }
+              : c,
+          ),
+        );
+      })
+      .catch((err) => {
+        setSendError(err instanceof Error ? err.message : "Failed to load product context.");
+      })
+      .finally(() => setSending(false));
+  }, [initialProductId, isAr]);
 
   return (
     <div className="grid h-[calc(100vh-72px)] grid-cols-[304px_1fr] overflow-hidden">
@@ -216,17 +297,19 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
               {active ? <span className="text-[10.5px] text-mist">#{active.id}</span> : null}
             </div>
             <p className="mt-0.5 text-[11px] text-mist">
-              {variant === "staff" ? "عرض الموظف · نفس المحادثة التي يراها العميل" : "FinPulse للتمويل · خدمة العملاء"}
+              {variant === "staff"
+                ? isAr ? "عرض الموظف · نفس المحادثة التي يراها العميل" : "Staff view · mirrors customer conversation"
+                : isAr ? "FinPulse للتمويل · المساعد الذكي للدعم والمبيعات" : "FinPulse · Support & Sales AI"}
             </p>
           </div>
           <div className="ms-auto flex items-center gap-2">
             <span className="flex items-center gap-1.5 border border-line px-2 py-1 text-[10.5px] text-graphite">
               <IconShield size={11} className="text-purple" />
-              موثّق من السياسات
+              {isAr ? "موثّق من السياسات" : "Policy grounded"}
             </span>
             {variant === "staff" ? (
               <Link href="/staff/tickets/analyze" className="btn-quiet py-1.5">
-                فتح في المحلل
+                {isAr ? "فتح في المحلل" : "Open in analyzer"}
                 <IconArrowUpRight size={12} />
               </Link>
             ) : null}
@@ -243,9 +326,11 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
           <div className="space-y-5">
             {(active?.messages ?? []).length === 0 ? (
               <div className="border border-dashed border-line px-5 py-8 text-center">
-                <p className="text-[13px] font-medium">لا توجد رسائل بعد</p>
+                <p className="text-[13px] font-medium">{isAr ? "لا توجد رسائل بعد" : "No messages yet"}</p>
                 <p className="mx-auto mt-1 max-w-[340px] text-[11.5px] leading-[16px] text-mist">
-                  اكتب سؤالك بالأسفل أو اختر أحد الاختصارات السريعة.
+                  {isAr
+                    ? "اكتب سؤالك بالأسفل أو اختر أحد الاختصارات السريعة."
+                    : "Type your question below or pick one of the quick shortcuts."}
                 </p>
               </div>
             ) : null}
@@ -284,7 +369,62 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
                       {statePill(msg.state, lang)}
                     </div>
                     <div className="mt-1.5 border-s-2 border-purple/45 ps-3.5">
-                      <p className="max-w-[620px] whitespace-pre-line text-[14px] leading-[23px]">{msg.text}</p>
+                      <p className="max-w-[620px] whitespace-pre-line text-[14px] leading-[23px]">{renderFormattedText(msg.text)}</p>
+                      {msg.productCards && msg.productCards.length > 0 ? (
+                        <div className="mt-3 grid max-w-[680px] gap-3 sm:grid-cols-2">
+                          {msg.productCards.map((card) => (
+                            <div
+                              key={`${msg.id}-${card.product_id}`}
+                              className="flex flex-col overflow-hidden border border-line bg-cream transition-colors hover:border-ink/40"
+                            >
+                              <div className="relative h-[128px] w-full bg-sand">
+                                {card.image ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={card.image}
+                                    alt={card.title}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : null}
+                                {card.offer_badge ? (
+                                  <span className="absolute start-2 top-2 bg-yellow px-2 py-0.5 text-[10px] font-semibold text-ink">
+                                    {card.offer_badge}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="flex flex-1 flex-col p-3.5">
+                                <p className="text-[13px] font-medium leading-4 text-ink">{card.title}</p>
+                                {card.merchant_name ? (
+                                  <p className="mt-0.5 text-[10.5px] text-mist">{card.merchant_name}</p>
+                                ) : null}
+                                <div className="mt-2.5 flex items-baseline justify-between gap-2 bg-sand/70 px-2.5 py-2">
+                                  <div>
+                                    <p className="num text-[16px] font-semibold leading-5 text-plum">
+                                      {card.monthly_installment} {isAr ? "ج.م/شهر" : "EGP/mo"}
+                                    </p>
+                                    <p className="mt-0.5 text-[10px] text-graphite">{card.plan_label}</p>
+                                  </div>
+                                  <div className="text-end">
+                                    <p className="num text-[11px] text-mist">
+                                      {isAr ? "الإجمالي" : "Total"}
+                                    </p>
+                                    <p className="num text-[11.5px] font-medium text-ink">
+                                      {card.total_price} EGP
+                                    </p>
+                                  </div>
+                                </div>
+                                <Link
+                                  href={card.checkout_url}
+                                  className="btn-ink mt-3 w-full justify-center py-1.5 text-[11.5px]"
+                                >
+                                  {isAr ? "اطلب الآن بالتقسيط" : "Order Now with Installments"}
+                                  <IconArrowUpRight size={12} />
+                                </Link>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -303,14 +443,17 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
 
           <div className="mb-2.5 flex flex-wrap gap-1.5">
             {(isAr
-              ? quickActions
+              ? [
+                  "عندكم عروض على موبايلات سامسونج؟",
+                  "عايز لابتوب في حدود 15 ألف بالتقسيط",
+                  ...quickActions.slice(0, 4),
+                ]
               : [
+                  "Do you have 0% BNPL offers on Samsung phones?",
+                  "I need a laptop under 15,000 EGP with installments",
                   "I paid my installment and it hasn't appeared, what should I do?",
-                  "What payment methods and fees are available?",
                   "What are the due dates and grace period?",
                   "What are the early settlement terms and fees?",
-                  "What should I do if a payment failed and amount was deducted?",
-                  "Can you calculate the total of 6 installments if each installment is 1,250 EGP?",
                 ]
             ).map((q) => (
               <button
@@ -346,9 +489,23 @@ export function ChatSurface({ variant }: { variant: "client" | "staff" }) {
                   placeholder="TX-9001"
                   className="w-[92px] border-b border-line bg-transparent py-0.5 font-mono text-[11px] outline-none focus:border-ink/40"
                 />
-                <span className="text-[10.5px] text-mist">
-                  {isAr ? "اختياري، يربط رقم المعاملة بالرسالة" : "optional, attaches transaction ID"}
-                </span>
+                {productCtx ? (
+                  <span className="inline-flex items-center gap-1 bg-lilac px-2 py-0.5 text-[10px] font-medium text-plum">
+                    {productCtx}
+                    <button
+                      type="button"
+                      onClick={() => setProductCtx("")}
+                      className="ms-1 text-plum/70 hover:text-plum"
+                      title={isAr ? "إزالة سياق المنتج" : "Clear product context"}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ) : (
+                  <span className="text-[10.5px] text-mist">
+                    {isAr ? "اختياري، يربط رقم المعاملة بالرسالة" : "optional, attaches transaction ID"}
+                  </span>
+                )}
                 <button
                   onClick={() => void send(draft)}
                   disabled={sending}

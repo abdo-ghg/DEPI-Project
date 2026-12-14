@@ -34,7 +34,7 @@ export class ApiError extends Error {
 /* ------------------------------------------------------------------ */
 
 type RequestOptions = {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   form?: FormData;
   timeoutMs?: number;
@@ -53,7 +53,9 @@ async function request(path: string, opts: RequestOptions = {}): Promise<unknown
           ? session.token
           : session.user.role === "staff"
             ? "token-staff-ten-demo-01"
-            : "token-cust-001-ten-demo-01";
+            : session.user.role === "merchant"
+              ? "token-merchant-001-ten-demo-01"
+              : "token-cust-001-ten-demo-01";
       headers.Authorization = `Bearer ${effectiveToken}`;
     }
   }
@@ -185,6 +187,33 @@ const normalizeCitations = (raw: unknown): Citation[] =>
     score: num(c, ["score", "similarity", "distance"]),
   }));
 
+const normalizeProductCards = (raw: unknown): ChatMessage["productCards"] => {
+  if (!Array.isArray(raw)) return undefined;
+  const cards = raw
+    .filter((c) => isRec(c))
+    .map((c) => ({
+      product_id: str(c, ["product_id", "id"], ""),
+      title: str(c, ["title", "name"], ""),
+      merchant_name: str(c, ["merchant_name"], "") || undefined,
+      category: str(c, ["category"], "") || undefined,
+      image: str(c, ["image", "image_url"], ""),
+      total_price: str(c, ["total_price", "effective_price_egp", "price_egp"], "0.00"),
+      original_price: str(c, ["original_price"], "") || undefined,
+      monthly_installment: str(c, ["monthly_installment", "monthly_installment_egp"], "0.00"),
+      plan_id: str(c, ["plan_id"], ""),
+      plan_label: str(c, ["plan_label"], ""),
+      months: Number.isFinite(num(c, ["months"])) ? num(c, ["months"]) : undefined,
+      is_zero_interest: Boolean(pick(c, ["is_zero_interest"])),
+      offer_badge: str(c, ["offer_badge"], "") || null,
+      offer_title: str(c, ["offer_title"], "") || null,
+      offer_ends_at: str(c, ["offer_ends_at"], "") || null,
+      affordable: pick(c, ["affordable"]) !== false,
+      checkout_url: str(c, ["checkout_url"], "/marketplace"),
+      key_selling_points: str(c, ["key_selling_points"], "") || undefined,
+    }));
+  return cards.length ? cards : undefined;
+};
+
 const normalizeMessages = (raw: unknown): ChatMessage[] =>
   listOf(raw, ["messages", "thread", "history"]).map((m, i) => ({
     id: str(m, ["id", "message_id"], `m-${i}`),
@@ -194,6 +223,8 @@ const normalizeMessages = (raw: unknown): ChatMessage[] =>
     state: messageState(pick(m, ["status", "state"])),
     citations: normalizeCitations(pick(m, ["policy_references", "citations", "sources", "snippets"])),
     transactionId: str(m, ["transaction_id", "tx_id"]) || undefined,
+    activeAgent: str(m, ["active_agent"], "") || undefined,
+    productCards: normalizeProductCards(pick(m, ["product_cards"])),
   }));
 
 export const normalizeConversations = (raw: unknown): Conversation[] =>
@@ -218,6 +249,8 @@ export const normalizeConversation = (raw: unknown, fallbackId: string): Convers
       at: "now",
       state: messageState(pick(source, ["customer_visible_status", "status"])),
       citations: normalizeCitations(pick(source, ["policy_references", "citations"])),
+      activeAgent: str(source, ["active_agent"], "") || undefined,
+      productCards: normalizeProductCards(pick(source, ["product_cards"])),
     });
   }
 
@@ -680,13 +713,14 @@ export const api = {
 
   conversations: () => request("/api/chat/conversations"),
   conversation: (id: string) => request(`/api/chat/conversations/${encodeURIComponent(id)}`),
-  sendMessage: (payload: { conversation_id?: string; message: string; transaction_id?: string }) =>
+  sendMessage: (payload: { conversation_id?: string; message: string; transaction_id?: string; product_id?: string }) =>
     request("/api/chat/messages", {
       method: "POST",
       body: {
         conversation_id: payload.conversation_id,
         customer_message: payload.message,
         transaction_id_hint: payload.transaction_id,
+        product_id: payload.product_id,
       },
       timeoutMs: 30000,
     }),
@@ -752,4 +786,32 @@ export const api = {
   transactions: () => request("/api/transactions"),
   transaction: (id: string) => request(`/api/transactions/${encodeURIComponent(id)}`),
   dashboardMetrics: () => request("/api/dashboard/metrics"),
+
+  // Client Marketplace Feed
+  marketplaceFeed: (params?: { q?: string; category?: string; merchant_id?: string; within_limit?: boolean; sort?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.category && params.category !== "all") qs.set("category", params.category);
+    if (params?.merchant_id && params.merchant_id !== "all") qs.set("merchant_id", params.merchant_id);
+    if (params?.within_limit !== undefined) qs.set("within_limit", String(params.within_limit));
+    if (params?.sort) qs.set("sort", params.sort);
+    const s = qs.toString();
+    return request(`/api/marketplace/feed${s ? `?${s}` : ""}`);
+  },
+  checkoutReservation: (token: string) => request(`/api/checkout/${encodeURIComponent(token)}`),
+
+  // Merchant Portal APIs
+  merchantProfile: () => request("/api/merchant/profile"),
+  merchantProducts: () => request("/api/merchant/products"),
+  createMerchantProduct: (payload: Record<string, unknown>) =>
+    request("/api/merchant/products", { method: "POST", body: payload }),
+  deleteMerchantProduct: (productId: string) =>
+    request(`/api/merchant/products/${encodeURIComponent(productId)}`, { method: "DELETE" }),
+  bulkUploadProducts: (form: FormData) =>
+    request("/api/merchant/products/bulk-upload", { method: "POST", form, timeoutMs: 30000 }),
+  merchantOffers: () => request("/api/merchant/offers"),
+  createMerchantOffer: (payload: Record<string, unknown>) =>
+    request("/api/merchant/offers", { method: "POST", body: payload }),
+  deleteMerchantOffer: (offerId: string) =>
+    request(`/api/merchant/offers/${encodeURIComponent(offerId)}`, { method: "DELETE" }),
 };

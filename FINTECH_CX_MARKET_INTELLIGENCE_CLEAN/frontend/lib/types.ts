@@ -1,6 +1,6 @@
-export type Role = "client" | "staff";
+export type Role = "client" | "staff" | "merchant";
 
-export type SessionUser = { name: string; email: string; role: Role };
+export type SessionUser = { name: string; email: string; role: Role; merchantId?: string };
 
 export type Session = {
   token?: string;
@@ -20,6 +20,27 @@ export type Citation = {
   score?: number;
 };
 
+export type ProductCard = {
+  product_id: string;
+  title: string;
+  merchant_name?: string;
+  category?: string;
+  image: string;
+  total_price: string;
+  original_price?: string;
+  monthly_installment: string;
+  plan_id: string;
+  plan_label: string;
+  months?: number;
+  is_zero_interest?: boolean;
+  offer_badge?: string | null;
+  offer_title?: string | null;
+  offer_ends_at?: string | null;
+  affordable: boolean;
+  checkout_url: string;
+  key_selling_points?: string;
+};
+
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant" | "system";
@@ -28,6 +49,89 @@ export type ChatMessage = {
   state?: "auto" | "pending" | "escalated";
   citations?: Citation[];
   transactionId?: string;
+  activeAgent?: string;
+  productCards?: ProductCard[];
+};
+
+export type MerchantOffer = {
+  offer_id: string;
+  tenant_id: string;
+  merchant_id: string;
+  product_id: string | null;
+  title: string;
+  offer_type: "percentage_discount" | "fixed_discount" | "zero_interest_bnpl" | "promo_code";
+  discount_value: string;
+  bnpl_months: number | null;
+  promo_code: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: "SCHEDULED" | "ACTIVE" | "EXPIRED";
+};
+
+export type MerchantProduct = {
+  product_id: string;
+  tenant_id: string;
+  merchant_id: string;
+  merchant_name?: string;
+  sku: string;
+  title: string;
+  description: string;
+  category: string;
+  price_egp: string;
+  stock_qty: number;
+  status: string;
+  image_url: string;
+  key_selling_points: string;
+  target_audience: string;
+};
+
+export type MarketplaceProduct = MerchantProduct & {
+  effective_price_egp: string;
+  discount_egp: string;
+  affordable: boolean;
+  active_offer: MerchantOffer | null;
+  lowest_monthly_egp: string;
+  lead_monthly_egp: string;
+  lead_plan_label: string;
+  lead_plan_label_ar: string;
+  is_zero_interest: boolean;
+};
+
+export type HotDeal = {
+  offer_id: string;
+  offer_title: string;
+  offer_type: string;
+  ends_at: string;
+  product_id: string;
+  product_title: string;
+  merchant_name: string;
+  image_url: string;
+  effective_price_egp: string;
+  monthly_installment_egp: string;
+  plan_label: string;
+  plan_label_ar: string;
+  affordable: boolean;
+};
+
+export type MarketplaceFeed = {
+  tenant_id: string;
+  customer_id: string;
+  credit_limit_egp: string;
+  available_credit_limit_egp: string;
+  within_limit_only: boolean;
+  hot_deals: HotDeal[];
+  categories: string[];
+  merchants: { merchant_id: string; name: string }[];
+  products: MarketplaceProduct[];
+};
+
+export type MerchantProfile = {
+  tenant_id: string;
+  merchant_id: string;
+  name: string;
+  webhook_url: string;
+  webhook_secret: string;
+  signature_header: string;
 };
 
 export type Conversation = {

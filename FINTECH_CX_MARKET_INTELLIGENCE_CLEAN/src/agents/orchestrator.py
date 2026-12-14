@@ -1,14 +1,91 @@
-"""Hybrid Orchestrator, Provider Abstraction, and ResponseHandler Provenance Gate (ODP-003, ODP-005)."""
+"""Multi-Agent Hybrid Orchestrator: Intent Router + Support Agent + Sales Agent (ODP-003, ODP-005)."""
 
 from typing import Any, Protocol
 import re
 from sqlalchemy.orm import Session
 
 from src.agents.gemini_provider import GeminiAPIError, GeminiProvider, GeminiUnavailableError
+from src.agents.sales_agent import detect_midflow_support_intent, run_sales_agent
 from src.db.models import MarketData, Transaction
 from src.rag.indexer import rag_store
 from src.security.auth import AuthContext, detect_prompt_injection, verify_transaction_ownership
 from src.tools.calculator import calculate
+
+
+_SALES_INTENT_KEYWORDS = [
+    # Arabic purchase / product / offer intent
+    "عروض", "عرض", "خصم", "خصومات", "أشتري", "اشتري", "عايز أشتري", "عايز اشتري", "أرخص", "ارخص",
+    "موبايل", "موبايلات", "هاتف", "تليفون", "سامسونج", "لابتوب", "لاب توب", "كمبيوتر",
+    "سماعة", "سماعات", "تلفزيون", "شاشة", "قلاية", "أجهزة", "اجهزة", "منتج", "منتجات",
+    "في حدود", "بحد أقصى", "بدون فوائد", "تقسيط منتج", "المتجر", "رشحلي", "رشح لي",
+    # English purchase / product / offer intent
+    "buy", "purchase", "shop", "shopping", "recommend", "product", "products", "catalog",
+    "offer", "offers", "deal", "deals", "discount", "promo", "0% bnpl", "0% interest",
+    "samsung", "iphone", "smartphone", "phone", "laptop", "lenovo", "dell", "hp",
+    "headphones", "sony", "tv", "airfryer", "philips", "appliance", "too expensive", "cheaper",
+]
+
+_SUPPORT_PRIORITY_KEYWORDS = [
+    "tx-", "failed", "deducted", "dispute", "hardship", "cannot pay", "manager", "angry",
+    "late fee", "late payment", "grace period", "early repayment", "penalty", "refund",
+    "policy", "policies", "complaint", "pending", "successful",
+    "فشل", "خصم", "خُصم", "متعثر", "مش قادر أدفع", "زهقت", "مسؤول", "شكوى",
+    "غرامة", "تأخير", "التأخير", "فترة السماح", "سداد مبكر", "السداد المبكر",
+    "استرداد", "سياسة", "سياسات", "طرق الدفع", "مسمعش", "مظهرش", "معلقة",
+]
+
+
+def detect_sales_intent(message: str) -> bool:
+    """Lightweight deterministic detector for purchase/product/offer intent."""
+    low = message.lower()
+    if any(k in low for k in _SUPPORT_PRIORITY_KEYWORDS):
+        # Support/policy/dispute signals take precedence unless explicit product purchase is requested
+        has_explicit_product = any(
+            k in low
+            for k in [
+                "سامسونج", "لابتوب", "موبايل", "موبايلات", "عروض", "أشتري", "اشتري",
+                "samsung", "laptop", "smartphone", "headphones", "airfryer", "buy", "deals",
+            ]
+        )
+        if not has_explicit_product:
+            return False
+    return any(k in low for k in _SALES_INTENT_KEYWORDS)
+
+
+def route_intent(
+    message: str,
+    *,
+    product_id: str | None = None,
+    last_agent: str | None = None,
+) -> dict[str, Any]:
+    """Intent Router / Supervisor deciding between 'support_agent' and 'sales_agent'."""
+    if product_id:
+        return {
+            "target_agent": "sales_agent",
+            "reason": "direct_product_context",
+            "direct_product_id": product_id,
+        }
+
+    is_support_q, needs_hitl = detect_midflow_support_intent(message)
+    if needs_hitl:
+        return {"target_agent": "support_agent", "reason": "high_risk_support_or_hitl"}
+
+    if detect_sales_intent(message):
+        # If the user was previously in support_agent (or general chat), we can model Support -> Sales silent handoff
+        if last_agent == "support_agent":
+            return {"target_agent": "support_agent", "reason": "support_detects_sales_for_silent_handoff"}
+        return {"target_agent": "sales_agent", "reason": "sales_purchase_or_offer_intent"}
+
+    # Continue in Sales Agent for follow-ups like "too expensive" or "cheaper" when already in sales flow
+    if last_agent == "sales_agent" and not is_support_q:
+        low = message.lower()
+        if any(k in low for k in ["غالي", "أرخص", "ارخص", "expensive", "cheaper", "lower", "24", "18", "12", "6", "أطول", "اطول"]):
+            return {"target_agent": "sales_agent", "reason": "sales_followup_objection"}
+
+    if last_agent == "sales_agent" and is_support_q:
+        return {"target_agent": "sales_agent", "reason": "sales_midflow_support_check"}
+
+    return {"target_agent": "support_agent", "reason": "default_support_intent"}
 
 
 class LLMProvider(Protocol):
@@ -169,6 +246,64 @@ def _extract_calc_params(message: str) -> dict[str, Any] | None:
     return None
 
 
+def handoff_to_sales(
+    *,
+    db: Session,
+    auth: AuthContext,
+    ticket_id: str,
+    customer_message: str,
+    product_id: str | None = None,
+    handoff_context: dict[str, Any] | None = None,
+    handoff_trace: list[dict[str, Any]] | None = None,
+    provider: Any = None,
+) -> dict[str, Any]:
+    """Execute Sales Agent and wrap its output through ResponseHandler (or hand back to Support)."""
+    trace = list(handoff_trace or [])
+    sales_out = run_sales_agent(
+        db=db,
+        auth=auth,
+        customer_message=customer_message,
+        product_id=product_id,
+        handoff_context=handoff_context,
+        provider=provider,
+    )
+    if sales_out.get("handoff_to_support"):
+        trace.append(
+            {
+                "from": "sales_agent",
+                "to": "support_agent",
+                "silent": True,
+                "reason": sales_out.get("handoff_reason", "Support fallback triggered"),
+            }
+        )
+        return {"_handoff_back_to_support": True, "handoff_trace": trace}
+
+    return _response_handler(
+        ticket_id=ticket_id,
+        language=sales_out["language"],
+        category="sales_consultation",
+        sentiment="positive",
+        priority="low",
+        summary=(
+            f"Sales Agent consultation (buying_power={sales_out['buying_power_egp']} EGP, "
+            f"recommended_cards={len(sales_out['product_cards'])})."
+        ),
+        verified_facts=sales_out["verified_facts"],
+        policy_references=sales_out["policy_references"],
+        calculation_result=sales_out["calculation_result"],
+        escalated=False,
+        escalation_reason=None,
+        missing_info=[],
+        draft_reply=sales_out["draft_reply"],
+        flags=[],
+        ai_provider_mode=sales_out["ai_provider_mode"],
+        ai_fallback_reason=sales_out["ai_fallback_reason"],
+        active_agent="sales_agent",
+        handoff_trace=trace,
+        product_cards=sales_out["product_cards"],
+    )
+
+
 def analyze_ticket(
     db: Session,
     auth: AuthContext,
@@ -176,12 +311,15 @@ def analyze_ticket(
     customer_message: str,
     transaction_id_hint: str | None = None,
     provider: LLMProvider | None = None,
+    product_id: str | None = None,
+    last_agent: str | None = None,
 ) -> dict[str, Any]:
-    """Execute full hybrid workflow ending at ResponseHandler provenance & Copilot gate."""
+    """Execute Multi-Agent Hybrid Workflow (Router -> Support Agent / Sales Agent -> ResponseHandler Gate)."""
     llm = provider or get_default_provider()
     fallback_llm = OfflineDeterministicProvider()
     provider_mode = "gemini" if isinstance(llm, GeminiProvider) else "offline_deterministic"
     fallback_reason: str | None = None
+    handoff_trace: list[dict[str, Any]] = []
 
     # 1. Deterministic Pre-Screening (Prompt Injection Guardrail outside LLM)
     is_injected, matched_patterns = detect_prompt_injection(customer_message)
@@ -192,20 +330,77 @@ def analyze_ticket(
             category="prompt_injection_or_unsafe_request",
             sentiment="unknown",
             priority="high",
-            summary="Potential prompt-injection or unauthorized cross-customer data request detected.",
+            summary="Potential prompt-injection or unauthorized cross-customer/credit-limit override attempt detected.",
             verified_facts=[],
             policy_references=[],
             calculation_result=None,
             escalated=True,
-            escalation_reason="Prompt injection / unauthorized data access attempt blocked by deterministic pre-screening.",
+            escalation_reason="Prompt injection / unauthorized override attempt blocked by deterministic pre-screening.",
             missing_info=[],
-            draft_reply="I cannot override policy rules or access other customers' records. This request has been flagged for human review.",
+            draft_reply="I cannot override policy rules, modify credit limits, invent offers, or access other customers' records. This request has been flagged for human review.",
             flags=["PROMPT_INJECTION_BLOCKED", *matched_patterns],
             ai_provider_mode="deterministic_security_gate",
             ai_fallback_reason=None,
+            active_agent="security_gate",
+            handoff_trace=[],
+            product_cards=[],
         )
 
-    # 2. LLM Router Classification (with automatic safe fallback to OfflineDeterministicProvider)
+    # 2. Intent Router / Supervisor (lightweight classifier)
+    route = route_intent(customer_message, product_id=product_id, last_agent=last_agent)
+    if route["target_agent"] == "sales_agent":
+        handoff_trace.append(
+            {
+                "from": "router",
+                "to": "sales_agent",
+                "silent": True,
+                "reason": route["reason"],
+                "product_id": product_id,
+            }
+        )
+        sales_result = handoff_to_sales(
+            db=db,
+            auth=auth,
+            ticket_id=ticket_id,
+            customer_message=customer_message,
+            product_id=product_id,
+            handoff_context={"route_reason": route["reason"], "product_id": product_id},
+            handoff_trace=handoff_trace,
+            provider=llm,
+        )
+        if not sales_result.get("_handoff_back_to_support"):
+            return sales_result
+        # Sales Agent triggered silent Support fallback -> continue seamlessly into Support Agent
+        handoff_trace = sales_result.get("handoff_trace", handoff_trace)
+
+    # 2b. Support Agent Silent Handoff check (Support -> Sales when purchase/product/offer intent is detected)
+    if route["target_agent"] == "support_agent" and detect_sales_intent(customer_message):
+        handoff_trace.append(
+            {
+                "from": "support_agent",
+                "to": "sales_agent",
+                "silent": True,
+                "reason": "Support Agent detected purchase/product/offer intent and executed silent handoff_to_sales.",
+            }
+        )
+        sales_result = handoff_to_sales(
+            db=db,
+            auth=auth,
+            ticket_id=ticket_id,
+            customer_message=customer_message,
+            product_id=product_id,
+            handoff_context={
+                "source_agent": "support_agent",
+                "summary": f"Customer expressed shopping/offer intent: {customer_message[:140]}",
+            },
+            handoff_trace=handoff_trace,
+            provider=llm,
+        )
+        if not sales_result.get("_handoff_back_to_support"):
+            return sales_result
+        handoff_trace = sales_result.get("handoff_trace", handoff_trace)
+
+    # 3. Support Agent Classification (with automatic safe fallback to OfflineDeterministicProvider)
     try:
         cls = llm.classify(customer_message)
     except (GeminiUnavailableError, GeminiAPIError) as exc:
@@ -462,6 +657,9 @@ def analyze_ticket(
         flags=flags,
         ai_provider_mode=provider_mode,
         ai_fallback_reason=fallback_reason,
+        active_agent="support_agent",
+        handoff_trace=handoff_trace,
+        product_cards=[],
     )
 
 
@@ -559,6 +757,9 @@ def _response_handler(
     flags: list[str],
     ai_provider_mode: str = "offline_deterministic",
     ai_fallback_reason: str | None = None,
+    active_agent: str = "support_agent",
+    handoff_trace: list[dict[str, Any]] | None = None,
+    product_cards: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Terminal Validation & Formatting Gate enforcing typed provenance and Copilot HITL."""
     valid_facts: list[dict[str, Any]] = []
@@ -589,7 +790,7 @@ def _response_handler(
         workflow_state = "AWAITING_HUMAN_REVIEW"
 
     # ODP-005 Hybrid Mode: greeting, general_inquiry, policy_question, market_inquiry,
-    # valid financial_calculation, and general payment questions without a specific TX dispute auto-reply;
+    # valid financial_calculation, sales_consultation, and general payment questions without a specific TX dispute auto-reply;
     # specific TX lookups/disputes, failed deductions, hardship, and escalations require human review.
     AUTO_REPLY_CATEGORIES = {
         "greeting",
@@ -597,6 +798,7 @@ def _response_handler(
         "policy_question",
         "market_inquiry",
         "financial_calculation",
+        "sales_consultation",
     }
     has_tx_fact = any(f.get("fact_type") == "transaction" for f in valid_facts)
     is_general_payment_howto = (category == "payment_status") and (not has_tx_fact) and bool(policy_references)
@@ -624,4 +826,7 @@ def _response_handler(
         "confidence_or_review_flags": flags,
         "ai_provider_mode": ai_provider_mode,
         "ai_fallback_reason": ai_fallback_reason,
+        "active_agent": active_agent,
+        "handoff_trace": handoff_trace or [],
+        "product_cards": product_cards or [],
     }

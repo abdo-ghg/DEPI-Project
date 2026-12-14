@@ -39,11 +39,30 @@ _BILINGUAL_SYNONYMS: dict[str, str] = {
     "مسمعش": "Pending معلقة لم يظهر تحديث الدفع 24 ساعة",
     "مظهرش": "Pending معلقة لم يظهر تحديث الدفع 24 ساعة",
     "طرق الدفع": "فوري إنستاباي بطاقة بنكية تحويل محافظ إلكترونية",
+    # Product catalog bilingual bridges (AR <-> EN)
+    "موبايل": "mobile smartphone phone samsung galaxy موبايل هاتف جوال سامسونج",
+    "موبايلات": "mobile smartphone phone samsung galaxy موبايل هاتف جوال سامسونج",
+    "سامسونج": "samsung galaxy smartphone mobile سامسونج",
+    "لابتوب": "laptop notebook lenovo hp dell computer لابتوب كمبيوتر",
+    "لاب توب": "laptop notebook lenovo hp dell computer لابتوب كمبيوتر",
+    "سماعة": "headphones audio sony سماعة صوت",
+    "سماعات": "headphones audio sony سماعة صوت",
+    "تلفزيون": "tv smart tv lg television شاشة تلفزيون",
+    "شاشة": "tv smart tv lg monitor شاشة تلفزيون",
+    "قلاية": "airfryer philips kitchen appliance قلاية هوائية أجهزة منزلية",
+    "أجهزة": "home appliances tv airfryer أجهزة منزلية",
+    "laptop": "لابتوب لاب توب lenovo hp dell notebook",
+    "phone": "موبايل موبايلات هاتف smartphone samsung",
+    "samsung": "سامسونج galaxy smartphone",
 }
 
 
 class OfflineBilingualEmbeddingFunction(EmbeddingFunction[Documents]):
     """Deterministic 384-dim L2-normalized bilingual embedding for offline ChromaDB storage."""
+
+    @staticmethod
+    def name() -> str:
+        return "offline_bilingual_hashing_384"
 
     def __init__(self) -> None:
         self._hv = HashingVectorizer(
@@ -257,5 +276,172 @@ class TenantRAGStore:
         return results
 
 
+@dataclass
+class ProductChunk:
+    product_id: str
+    tenant_id: str
+    merchant_id: str
+    category: str
+    text: str
+
+
+class ProductCatalogRAGStore:
+    """Tenant-isolated Hybrid ChromaDB + TF-IDF index for Merchant Product Catalogs."""
+
+    def __init__(self, persist_dir: Path | None = None) -> None:
+        self._items: dict[str, dict[str, ProductChunk]] = {}
+        self._vectorizers: dict[str, TfidfVectorizer] = {}
+        self._matrices: dict[str, object] = {}
+        self._ordered_ids: dict[str, list[str]] = {}
+        self._embed_fn = OfflineBilingualEmbeddingFunction()
+
+        use_ephemeral = bool(os.environ.get("PYTEST_CURRENT_TEST")) or persist_dir is None
+        if use_ephemeral:
+            self._chroma = chromadb.EphemeralClient()
+        else:
+            persist_dir.mkdir(parents=True, exist_ok=True)
+            self._chroma = chromadb.PersistentClient(path=str(persist_dir))
+
+    def _get_chroma_collection(self, tenant_id: str):
+        safe_name = f"products_{re.sub(r'[^a-zA-Z0-9_-]', '_', tenant_id)}"[:60]
+        return self._chroma.get_or_create_collection(
+            name=safe_name,
+            embedding_function=self._embed_fn,
+            metadata={"hnsw:space": "cosine", "tenant_id": tenant_id},
+        )
+
+    def _rebuild_tfidf(self, tenant_id: str) -> None:
+        items_map = self._items.get(tenant_id, {})
+        if not items_map:
+            self._ordered_ids[tenant_id] = []
+            self._vectorizers.pop(tenant_id, None)
+            self._matrices.pop(tenant_id, None)
+            return
+        ids = list(items_map.keys())
+        texts = [items_map[pid].text for pid in ids]
+        vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4))
+        self._matrices[tenant_id] = vec.fit_transform(texts)
+        self._vectorizers[tenant_id] = vec
+        self._ordered_ids[tenant_id] = ids
+
+    def upsert_product(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        merchant_id: str,
+        title: str,
+        description: str,
+        category: str,
+        key_selling_points: str = "",
+        target_audience: str = "",
+        rebuild_tfidf: bool = True,
+    ) -> None:
+        text = " | ".join(
+            part.strip()
+            for part in [title, category, description, key_selling_points, target_audience]
+            if part and part.strip()
+        )
+        chunk = ProductChunk(
+            product_id=product_id,
+            tenant_id=tenant_id,
+            merchant_id=merchant_id,
+            category=category,
+            text=text,
+        )
+        self._items.setdefault(tenant_id, {})[product_id] = chunk
+        if rebuild_tfidf:
+            self._rebuild_tfidf(tenant_id)
+        try:
+            col = self._get_chroma_collection(tenant_id)
+            col.upsert(
+                ids=[product_id],
+                documents=[text],
+                metadatas=[
+                    {
+                        "product_id": product_id,
+                        "tenant_id": tenant_id,
+                        "merchant_id": merchant_id,
+                        "category": category,
+                    }
+                ],
+            )
+        except Exception:
+            pass
+
+    def remove_product(self, tenant_id: str, product_id: str) -> None:
+        if tenant_id in self._items:
+            self._items[tenant_id].pop(product_id, None)
+            self._rebuild_tfidf(tenant_id)
+        try:
+            col = self._get_chroma_collection(tenant_id)
+            col.delete(ids=[product_id])
+        except Exception:
+            pass
+
+    def sync_from_db(self, products: list[object]) -> int:
+        """Index a batch of SQLAlchemy Product rows grouped by tenant_id."""
+        touched_tenants: set[str] = set()
+        for p in products:
+            tid = getattr(p, "tenant_id")
+            touched_tenants.add(tid)
+            self.upsert_product(
+                tenant_id=tid,
+                product_id=getattr(p, "product_id"),
+                merchant_id=getattr(p, "merchant_id"),
+                title=getattr(p, "title"),
+                description=getattr(p, "description", ""),
+                category=getattr(p, "category", ""),
+                key_selling_points=getattr(p, "key_selling_points", ""),
+                target_audience=getattr(p, "target_audience", ""),
+                rebuild_tfidf=False,
+            )
+        for tid in touched_tenants:
+            self._rebuild_tfidf(tid)
+        return len(products)
+
+    def search(self, tenant_id: str, query: str, top_k: int = 10) -> list[tuple[str, float]]:
+        """Return list of (product_id, hybrid_score) scoped strictly to tenant_id."""
+        items_map = self._items.get(tenant_id)
+        if not items_map or not query.strip():
+            return []
+
+        expanded = query
+        q_low = query.lower()
+        for term, syn in _BILINGUAL_SYNONYMS.items():
+            if term in q_low:
+                expanded = f"{expanded} {syn}"
+
+        ids = self._ordered_ids.get(tenant_id, [])
+        sparse_scores: dict[str, float] = {}
+        if ids and tenant_id in self._vectorizers:
+            q_vec = self._vectorizers[tenant_id].transform([expanded])
+            sims = cosine_similarity(q_vec, self._matrices[tenant_id]).flatten()
+            for pid, s in zip(ids, sims):
+                sparse_scores[pid] = float(s)
+
+        dense_scores: dict[str, float] = {}
+        try:
+            col = self._get_chroma_collection(tenant_id)
+            n_res = min(max(top_k * 2, 6), len(items_map))
+            res = col.query(query_texts=[expanded], n_results=n_res)
+            res_ids = (res.get("ids") or [[]])[0]
+            dists = (res.get("distances") or [[]])[0]
+            for pid, dist in zip(res_ids, dists):
+                dense_scores[str(pid)] = max(0.0, 1.0 - float(dist))
+        except Exception:
+            pass
+
+        scored: list[tuple[str, float]] = []
+        for pid in items_map:
+            score = 0.6 * sparse_scores.get(pid, 0.0) + 0.4 * dense_scores.get(pid, 0.0)
+            if score > 0.02:
+                scored.append((pid, round(score, 4)))
+
+        scored.sort(key=lambda x: x[1], reverse=True)
+        return scored[:top_k]
+
+
 _CHROMA_PERSIST_DIR = PROJECT_ROOT / "chroma_db"
 rag_store = TenantRAGStore(persist_dir=_CHROMA_PERSIST_DIR)
+product_rag_store = ProductCatalogRAGStore(persist_dir=_CHROMA_PERSIST_DIR)
